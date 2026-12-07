@@ -48,7 +48,13 @@ export function LocationPicker(props: { value: LatLng | null; onChange: (loc: La
     if (p && p.link) { onChange(value, p.link); setStatus('nolink'); return; }
     setStatus('searching');
     try {
-      const found = await searchPlaces(q);
+      let found = await searchPlaces(q);
+      // "קיבוץ דגניה א" finds nothing while "דגניה א" does: retry once without a leading descriptor.
+      const rest = q.split(/\s+/).slice(1).join(' ');
+      if (!found.length && rest) {
+        await new Promise((r) => setTimeout(r, 1100)); // the geocoder allows one request a second
+        found = await searchPlaces(rest);
+      }
       setHits(found); setStatus(found.length ? 'idle' : 'none');
     } catch { setStatus('error'); }
   }
