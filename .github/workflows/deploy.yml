@@ -2,6 +2,7 @@ name: Deploy
 on:
   push:
     branches: [main]
+    paths: ['react-app/**', '.github/workflows/deploy.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -13,12 +14,16 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: react-app
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: react-app/package-lock.json
       - run: npm ci
       - run: npm test
       - run: npm run build
@@ -28,7 +33,7 @@ jobs:
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: react-app/dist
   deploy:
     needs: build
     runs-on: ubuntu-latest

@@ -1,27 +1,29 @@
 # המקומות שלנו
 
-A couples' app: keep a shared list of places to experience together (restaurants, trips, parks,
-attractions), check them off, and keep the memory (photos, notes, rating) on a pin on a real map.
+רשימת מסעדות וטיולים משותפת לשניים, עם מפה, כרטיס זיכרון לכל מקום וציר זמן של הביקורים.
+האתר פרטי: נכנסים אליו עם קוד אחד ששניכם יודעים.
 
-## Status
+## הקמה ב‑Vercel (פעם אחת)
 
-- **Phase 1 (done):** the app itself, storing everything on the device (IndexedDB).
-- **Phase 2 (next):** accounts, pairing two people with an invite code, shared data and photos (Supabase).
-- **Phase 3:** deployment, installable PWA, import from the earlier prototype.
+1. היכנסו ל‑[vercel.com](https://vercel.com) והתחברו עם GitHub.
+2. **Add New → Project**, בחרו את `matchpoint` ולחצו **Deploy**. לא צריך לשנות שום הגדרה.
+3. בפרויקט שנוצר: לשונית **Storage** → הוסיפו **Upstash Redis** (התוכנית החינמית מספיקה) וחברו אותו לפרויקט.
+4. **Settings → Environment Variables**: הוסיפו משתנה בשם `APP_CODE`, והערך שלו הוא הקוד שבחרתם (6 תווים לפחות, עדיף משפט ארוך). אחר כך **Deployments → Redeploy**.
 
-## Run
+עכשיו הכתובת של הפרויקט (`…vercel.app`) מציגה מסך כניסה. שלחו לבת/בן הזוג את הכתובת ואת הקוד.
 
-```
-npm install
-npm run dev        # develop
-npm test           # unit tests
-npm run build && npm run e2e   # browser test over the built app
-```
+עד שצעדים 3 ו‑4 הושלמו האתר מציג "ההקמה עוד לא הושלמה" ולא שומר כלום.
+כדי לנתק את כל המכשירים המחוברים, שנו את `APP_CODE` ופרסו מחדש.
 
-## Layout
+## מה יש כאן
 
-- `src/data/` `store.ts` is the one data interface; `localStore.ts` implements it on the device.
-- `src/lib/` map-link parsing, country lookup (`public/world.json`), place search, image shrinking.
-- `src/features/` screens: list, place (memory + gallery), map, location picker.
+- `index.html` וקובצי ה‑`json`: העמוד עצמו ונתוני המפה (Natural Earth, GeoNames, israel-geolocation).
+- `api/`: השרת הקטן. `login` בודק את הקוד, `items` שומר את שתי הרשימות, `photo` שומר תמונות. הכול נשמר ב‑Redis של הפרויקט.
+- `dev/server.js`: הרצה מקומית מול מאגר בזיכרון: `APP_CODE=some-long-code node dev/server.js`.
+- `react-app/`: גרסה קודמת ומוקפאת של האפליקציה (React), לא חלק מהאתר הזה.
 
-Map tiles and place search come from OpenStreetMap; the provider is set in `TILES` in `src/lib/geo.ts`.
+## מגבלות
+
+- אין משתמשים נפרדים: מי שיודע את הכתובת ואת הקוד רואה ועורך הכול.
+- שינוי של אחד מופיע אצל השני תוך כ‑15 שניות.
+- תמונות מוקטנות לפני השמירה (עד כ‑580KB לתמונה, עד 12 תמונות למקום).

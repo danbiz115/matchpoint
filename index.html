@@ -1,19 +1,1451 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="he" dir="rtl">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#241a2b">
-  <title>המקומות שלנו</title>
-  <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="icon" href="./icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="./icon-192.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Hebrew:wght@400;500;600&family=Karantina:wght@400;700&display=swap" rel="stylesheet">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>המקומות שלנו</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Hebrew:wght@400;500;600&family=Karantina:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: kitchen order tickets on a rail. One column, big condensed
+   counter on top, each place is a ticket that gets a rubber stamp once visited;
+   a pin map of the world collects them all. */
+:root {
+  --bg: #e9ede6;          /* cool sage paper */
+  --surface: #f8faf6;
+  --ink: #241a2b;         /* aubergine-black */
+  --muted: #6a6272;
+  --line: #cdd3c9;
+  --accent: #5b2a63;      /* aubergine */
+  --on-accent: #fbf7fc;
+  --stamp: #c0264a;       /* pomegranate, only for "visited" */
+  --sea: #dfe6e4;
+  --land: #f8faf6;
+  --land-seen: #e3c9e6;
+  --display: "Karantina", "Arial Narrow", Impact, sans-serif;
+  --body: "IBM Plex Sans Hebrew", "Heebo", "Arial Hebrew", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #17131b; --surface: #211b27; --ink: #efeaf2; --muted: #a79fb0;
+    --line: #3a3142; --accent: #c99ad1; --on-accent: #1d1422; --stamp: #f0718f;
+    --sea: #120f15; --land: #2a2331; --land-seen: #5a3562;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #17131b; --surface: #211b27; --ink: #efeaf2; --muted: #a79fb0;
+  --line: #3a3142; --accent: #c99ad1; --on-accent: #1d1422; --stamp: #f0718f;
+  --sea: #120f15; --land: #2a2331; --land-seen: #5a3562;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.5; }
+[hidden] { display: none !important; }
+.wrap { max-width: 680px; margin: 0 auto; padding: 28px 16px 64px; display: flex; flex-direction: column; gap: 20px; }
+
+header { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+h1 { font-family: var(--display); font-weight: 700; font-size: clamp(52px, 15vw, 84px); line-height: .82; margin: 0; letter-spacing: .01em; text-wrap: balance; }
+.sub { color: var(--muted); margin: 10px 0 0; font-size: 15px; }
+.count { text-align: center; flex: none; }
+.count b { font-family: var(--display); font-weight: 700; font-size: 56px; line-height: .85; display: block; font-variant-numeric: tabular-nums; direction: ltr; }
+.count span { font-size: 13px; color: var(--muted); }
+.bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--accent); width: 0; transition: width .4s ease; }
+
+nav { display: flex; border-bottom: 2px solid var(--ink); gap: 4px; }
+nav button { flex: 1; min-width: 0; background: none; border: 0; border-radius: 8px 8px 0 0; padding: 10px 2px 6px; font-family: var(--display); font-size: clamp(23px, 6.6vw, 30px); line-height: 1; color: var(--muted); }
+nav button[aria-pressed=true] { background: var(--ink); color: var(--bg); }
+
+.note { background: var(--surface); border: 1px dashed var(--muted); border-radius: 6px; padding: 10px 14px; font-size: 14px; color: var(--muted); }
+
+form { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+form .full { grid-column: 1 / -1; }
+label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); min-width: 0; }
+input[type=text], input[type=password] { font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; width: 100%; }
+input::placeholder { color: var(--muted); opacity: .7; }
+button { font: inherit; cursor: pointer; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.primary { background: var(--accent); color: var(--on-accent); border: 0; border-radius: 6px; padding: 11px 18px; font-weight: 600; }
+.primary:disabled { opacity: .5; cursor: default; }
+.ghost { background: none; border: 1px solid var(--ink); border-radius: 6px; padding: 10px 16px; font-weight: 500; }
+.ghost.small { padding: 5px 12px; font-size: 14px; }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.locrow { display: flex; gap: 8px; }
+.locrow input { flex: 1; min-width: 0; direction: ltr; text-align: right; }
+.locrow button { flex: none; }
+.hint { font-size: 13px; color: var(--muted); margin: 0; }
+.hint.ok { color: var(--accent); font-weight: 500; }
+
+.filters { display: flex; flex-direction: column; gap: 10px; }
+.tabs, .areas, .chips { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.tabs button { background: none; border: 0; border-bottom: 3px solid transparent; padding: 6px 4px; margin-inline-end: 12px; font-weight: 500; color: var(--muted); }
+.tabs button[aria-pressed=true] { color: var(--ink); border-color: var(--accent); }
+.chip { background: none; border: 1px solid var(--line); border-radius: 999px; padding: 3px 12px; font-size: 13px; color: var(--muted); }
+.chip[aria-pressed=true] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+.pick { background: var(--accent); color: var(--on-accent); border-radius: 10px; padding: 16px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.pick small { display: block; opacity: .8; font-size: 13px; }
+.pick strong { font-family: var(--display); font-size: 40px; line-height: 1; font-weight: 700; overflow-wrap: anywhere; }
+.pick button { background: none; border: 1px solid currentColor; color: inherit; border-radius: 6px; padding: 6px 12px; font-size: 14px; }
+
+ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.ticket { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 4px 4px 10px 10px; border-top: 4px solid var(--ink); padding: 14px 16px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: start; }
+.ticket.done { border-top-color: var(--stamp); }
+.body { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.check { width: 44px; height: 44px; border: 2px solid var(--ink); border-radius: 8px; background: var(--bg); display: grid; place-items: center; padding: 0; }
+.check svg { width: 26px; height: 26px; stroke: var(--on-accent); stroke-width: 3.5; fill: none; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+.done .check { background: var(--stamp); border-color: var(--stamp); }
+.done .check svg { opacity: 1; }
+.name { font-size: 20px; font-weight: 600; line-height: 1.25; margin: 0; overflow-wrap: anywhere; }
+.done .name { padding-inline-end: 84px; }
+.meta { display: flex; gap: 6px 8px; flex-wrap: wrap; font-size: 14px; color: var(--muted); align-items: center; }
+.meta .tag { border: 1px solid var(--line); border-radius: 999px; padding: 0 10px; }
+.memo { font-size: 14.5px; margin: 0; overflow-wrap: anywhere; }
+.shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 6px; margin-top: 4px; }
+.shots button { padding: 0; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; aspect-ratio: 1; background: var(--bg); display: block; }
+.shots.one { grid-template-columns: 1fr; }
+.shots.one button { aspect-ratio: 16 / 10; }
+.shots img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.lightbox { position: fixed; inset: 0; z-index: 50; background: rgba(15, 10, 18, .93); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 16px; }
+.lightbox img { max-width: 100%; max-height: calc(100% - 70px); object-fit: contain; border-radius: 6px; }
+.lightbox .actions { justify-content: center; color: #fff; font-size: 14px; }
+.lightbox button { background: none; border: 1px solid #fff; color: #fff; border-radius: 6px; padding: 7px 14px; font-size: 14px; }
+.lightbox button.danger { border-color: #f0718f; color: #f0718f; }
+.row { display: flex; gap: 6px 14px; flex-wrap: wrap; align-items: center; font-size: 14px; margin-top: 2px; }
+.row a { color: var(--accent); text-underline-offset: 3px; }
+.link { background: none; border: 0; padding: 0; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; font-size: 14px; }
+.link.strong { color: var(--accent); }
+.link.danger { color: var(--stamp); font-weight: 600; }
+.stamp { position: absolute; top: 10px; inset-inline-end: 12px; transform: rotate(-7deg); border: 2.5px solid var(--stamp); color: var(--stamp); border-radius: 6px; padding: 2px 8px 0; text-align: center; font-family: var(--display); font-weight: 700; font-size: 26px; line-height: 1; animation: thud .25s ease-out; pointer-events: none; }
+.stamp small { display: block; font-family: var(--body); font-weight: 500; font-size: 10.5px; padding-bottom: 3px; direction: ltr; }
+@keyframes thud { from { transform: rotate(-7deg) scale(1.6); opacity: 0; } }
+.stars { display: inline-flex; direction: rtl; }
+.stars button { background: none; border: 0; padding: 0 1px; font-size: 20px; line-height: 1; color: var(--line); }
+.stars button.on { color: var(--stamp); }
+.empty { text-align: center; color: var(--muted); padding: 34px 16px; border: 1px dashed var(--line); border-radius: 10px; }
+.empty b { display: block; font-family: var(--display); font-size: 34px; color: var(--ink); line-height: 1.1; }
+
+.name button { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: start; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 0; }
+.stats div { display: flex; flex-direction: column-reverse; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 6px 6px; text-align: center; min-width: 0; }
+.stats dd { margin: 0; font-family: var(--display); font-weight: 700; font-size: 38px; line-height: .9; font-variant-numeric: tabular-nums; }
+.stats dt { font-size: 12.5px; color: var(--muted); line-height: 1.25; }
+
+/* memory card: one place, full screen */
+.memory { position: fixed; inset: 0; z-index: 40; background: var(--bg); overflow-y: auto; overscroll-behavior: contain; }
+.memory .inner { max-width: 680px; margin: 0 auto; padding: 14px 16px 56px; display: flex; flex-direction: column; gap: 16px; }
+.memory .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.hero { position: relative; padding: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; aspect-ratio: 16 / 10; background: var(--surface); display: block; width: 100%; }
+.hero img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.hero span { position: absolute; bottom: 8px; inset-inline-start: 8px; background: rgba(15, 10, 18, .7); color: #fff; border-radius: 999px; padding: 1px 10px; font-size: 13px; }
+.mem-head { position: relative; border-top: 4px solid var(--ink); padding-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.mem-head.done { border-top-color: var(--stamp); }
+.mem-head.done h2 { padding-inline-end: 92px; }
+.memory h2 { font-family: var(--display); font-weight: 700; font-size: clamp(44px, 12vw, 64px); line-height: .9; margin: 0; overflow-wrap: anywhere; }
+.memory h3 { font-family: var(--display); font-weight: 700; font-size: 30px; line-height: 1; margin: 0; }
+.memory section { display: flex; flex-direction: column; gap: 10px; }
+.memory .stars button { font-size: 30px; padding: 0 2px; }
+.field { flex-direction: row; align-items: center; gap: 8px; font-size: 14px; }
+input[type=date], textarea { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; }
+textarea { width: 100%; min-height: 84px; resize: vertical; display: block; }
+.notes li { background: var(--surface); border: 1px solid var(--line); border-inline-start: 4px solid var(--accent); border-radius: 6px; padding: 10px 12px; }
+.notes p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.notes small { display: flex; gap: 6px 12px; flex-wrap: wrap; color: var(--muted); font-size: 13px; margin-top: 4px; align-items: center; }
+.write { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.write textarea { grid-column: 1 / -1; }
+
+/* journey: visits on a time line, newest first */
+.journey { gap: 0; border-inline-start: 2px solid var(--ink); margin-inline-start: 7px; padding-inline-start: 18px; }
+.journey .month { font-family: var(--display); font-weight: 700; font-size: 34px; line-height: 1; padding: 18px 0 8px; position: relative; }
+.journey .month:first-child { padding-top: 0; }
+.journey .stop { position: relative; padding-bottom: 12px; }
+.journey .stop::before { content: ""; position: absolute; inset-inline-start: -26px; top: 18px; width: 14px; height: 14px; border-radius: 50%; background: var(--stamp); border: 3px solid var(--bg); box-sizing: border-box; }
+.journey .stop.food::before { border-radius: 4px; }
+.stop button { width: 100%; text-align: start; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: start; }
+.stop img { width: 92px; height: 92px; object-fit: cover; border-radius: 6px; display: block; }
+.stop .when { font-size: 13px; color: var(--stamp); font-weight: 600; }
+.stop .name { font-size: 19px; }
+.stop .said { font-size: 14px; color: var(--muted); margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.stop .rate { color: var(--stamp); letter-spacing: 1px; }
+
+/* the door: pass code before anything loads */
+.gate { position: fixed; inset: 0; z-index: 60; background: var(--bg); display: grid; place-items: center; padding: 20px; overflow-y: auto; }
+.gate form { grid-template-columns: 1fr; width: min(100%, 380px); gap: 14px; padding: 22px; }
+.gate h2 { font-family: var(--display); font-weight: 700; font-size: 54px; line-height: .85; margin: 0; }
+.gate p { margin: 0; color: var(--muted); font-size: 15px; }
+.gate .err { color: var(--stamp); font-weight: 600; }
+.gate input { font-size: 18px; text-align: center; letter-spacing: .08em; }
+
+/* map */
+.mapsum { display: flex; flex-direction: column; gap: 8px; }
+.mapsum p { margin: 0; font-size: 15px; }
+.mapsum b { font-family: var(--display); font-size: 30px; line-height: 1; font-weight: 700; }
+.mapbox { position: relative; height: clamp(360px, 62vh, 560px); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--sea); direction: ltr; }
+.mapbox canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; display: block; }
+.mapbox.picking canvas { cursor: crosshair; }
+#pins { position: absolute; inset: 0; pointer-events: none; }
+.pin { position: absolute; width: 22px; height: 22px; margin: -11px 0 0 -11px; padding: 0; border-radius: 50%; border: 2.5px solid var(--ink); background: var(--surface); pointer-events: auto; display: grid; place-items: center; color: var(--on-accent); font-size: 12px; font-weight: 700; line-height: 1; overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
+.pin.food { border-radius: 6px; }
+.pin.done { background: var(--stamp); border-color: var(--stamp); }
+.pin.has-photo { width: 42px; height: 42px; margin: -21px 0 0 -21px; border-width: 3px; }
+.pin img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pin.sel { outline: 3px solid var(--accent); outline-offset: 2px; z-index: 2; }
+.pin.bunch { width: 36px; height: 36px; margin: -18px 0 0 -18px; background: var(--accent); border-color: var(--surface); font-size: 15px; font-variant-numeric: tabular-nums; }
+.pin.temp { border-style: dashed; border-color: var(--accent); background: none; pointer-events: none; }
+.zoom { position: absolute; top: 10px; left: 10px; display: flex; flex-direction: column; gap: 6px; }
+.zoom button { width: 38px; height: 38px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); font-size: 22px; line-height: 1; padding: 0; }
+.zoom button.txt { font-size: 12px; font-weight: 600; }
+.banner { position: absolute; bottom: 10px; left: 10px; right: 10px; direction: rtl; background: var(--accent); color: var(--on-accent); border-radius: 8px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 14px; }
+.banner button { background: none; border: 1px solid currentColor; border-radius: 6px; color: inherit; padding: 3px 10px; font-size: 13px; flex: none; }
+.caption { position: absolute; top: 10px; right: 10px; direction: rtl; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 2px 10px; font-size: 13px; }
+.legend { display: flex; gap: 6px 16px; flex-wrap: wrap; font-size: 13px; color: var(--muted); align-items: center; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 14px; height: 14px; border: 2px solid var(--ink); border-radius: 50%; background: var(--surface); display: inline-block; }
+.legend i.food { border-radius: 4px; }
+.legend i.bunch { background: var(--accent); border-color: var(--accent); }
+.legend i.done { background: var(--stamp); border-color: var(--stamp); }
+@media (max-width: 420px) { form { grid-template-columns: 1fr; } .stats dd { font-size: 32px; } .stats dt { font-size: 11.5px; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
 </head>
 <body>
-  <div id="root"></div>
-  <script type="module" src="/src/main.tsx"></script>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>המקומות שלנו</h1>
+      <p class="sub">מסעדות, טיולים וכל מקום שהיינו בו או חולמים עליו. מוסיפים, הולכים, מסמנים וי ונועצים במפה.</p>
+    </div>
+    <div class="count" aria-live="polite"><b id="count">0/0</b><span>היינו</span></div>
+  </header>
+  <div class="bar" aria-hidden="true"><i id="bar"></i></div>
+  <dl class="stats" id="stats" aria-label="הסיכום שלנו"></dl>
+
+  <nav id="nav" aria-label="קטגוריות">
+    <button type="button" data-t="food">מסעדות</button>
+    <button type="button" data-t="trip">טיולים</button>
+    <button type="button" data-t="map">המפה</button>
+    <button type="button" data-t="time">המסע</button>
+  </nav>
+
+  <div class="note" id="note" hidden></div>
+
+  <section id="list-view" class="wrap" style="padding:0">
+    <form id="add" autocomplete="off">
+      <label class="full"><span id="l-name">שם המסעדה</span>
+        <input type="text" id="f-name" maxlength="80" required>
+      </label>
+      <label><span id="l-area">איפה</span>
+        <input type="text" id="f-area" maxlength="40" list="areas-list" placeholder="עיר, אזור או מדינה">
+      </label>
+      <label><span id="l-kind">סוג אוכל</span>
+        <input type="text" id="f-kind" maxlength="40">
+      </label>
+      <label class="full">הערה
+        <input type="text" id="f-memo" maxlength="200">
+      </label>
+      <label class="full">מיקום במפה
+        <span class="locrow">
+          <input type="text" id="f-loc" maxlength="600" placeholder="קישור מגוגל מפות או קואורדינטות">
+          <button class="ghost" type="button" id="f-pick">סימון במפה</button>
+        </span>
+      </label>
+      <p class="hint full" id="f-loc-hint">אפשר להדביק קישור מגוגל מפות, או לנעוץ נקודה במפה. אפשר גם להוסיף מיקום אחר כך.</p>
+      <div class="actions full">
+        <button class="primary" type="submit" id="f-submit">הוספה לרשימה</button>
+        <button class="ghost" type="button" id="pick-btn">הגרילו לנו מקום</button>
+      </div>
+      <datalist id="areas-list">
+        <option value="תל אביב"><option value="יפו"><option value="ירושלים"><option value="חיפה"><option value="הגליל"><option value="רמת הגולן"><option value="הכרמל"><option value="השרון"><option value="השפלה"><option value="ים המלח"><option value="הנגב"><option value="הערבה"><option value="אילת">
+      </datalist>
+      <datalist id="kinds-food">
+        <option value="איטלקי"><option value="אסייתי"><option value="סושי"><option value="בשרים"><option value="דגים"><option value="חומוס"><option value="מזרחי"><option value="מסעדת שף"><option value="בראנץ׳"><option value="בית קפה"><option value="בר"><option value="המבורגר"><option value="פיצה"><option value="טבעוני"><option value="קינוחים">
+      </datalist>
+      <datalist id="kinds-trip">
+        <option value="מסלול הליכה"><option value="מעיין"><option value="חוף"><option value="תצפית"><option value="שמורת טבע"><option value="עיר"><option value="מוזיאון"><option value="צימר"><option value="קמפינג"><option value="חו״ל"><option value="אטרקציה">
+      </datalist>
+      <datalist id="names-trip"></datalist>
+    </form>
+
+    <div class="pick" id="pick" hidden>
+      <div><small>הפעם הולכים ל…</small><strong id="pick-name"></strong></div>
+      <div class="actions"><button type="button" id="pick-again">הגרלה נוספת</button><button type="button" id="pick-close">סגירה</button></div>
+    </div>
+
+    <div class="filters">
+      <div class="tabs" id="tabs" role="group" aria-label="סינון לפי מצב">
+        <button type="button" data-f="todo">רוצים ללכת</button>
+        <button type="button" data-f="done">היינו</button>
+        <button type="button" data-f="all">הכול</button>
+      </div>
+      <div class="areas" id="areas" role="group" aria-label="סינון לפי אזור"></div>
+    </div>
+
+    <ul id="list"></ul>
+  </section>
+
+  <section id="map-view" class="wrap" style="padding:0" hidden>
+    <div class="mapsum">
+      <p id="map-sum"></p>
+      <div class="chips" id="map-countries"></div>
+    </div>
+    <div class="chips" id="map-filter" role="group" aria-label="מה להציג במפה">
+      <button type="button" class="chip" data-m="all">הכול</button>
+      <button type="button" class="chip" data-m="food">מסעדות</button>
+      <button type="button" class="chip" data-m="trip">טיולים</button>
+      <button type="button" class="chip" data-m="done">רק איפה שהיינו</button>
+    </div>
+    <div class="mapbox" id="mapbox">
+      <canvas id="map" aria-label="מפת העולם עם הנעצים שלנו"></canvas>
+      <div id="pins"></div>
+      <div class="zoom">
+        <button type="button" id="z-in" aria-label="התקרבות">+</button>
+        <button type="button" id="z-out" aria-label="התרחקות">−</button>
+        <button type="button" id="z-home" class="txt">בארץ</button>
+        <button type="button" id="z-world" class="txt">עולם</button>
+      </div>
+      <div class="caption" id="caption" hidden></div>
+      <div class="banner" id="banner" hidden><span id="banner-text"></span><button type="button" id="banner-cancel">ביטול</button></div>
+    </div>
+    <div class="legend">
+      <span><i></i>טיול שרוצים</span><span><i class="food"></i>מסעדה שרוצים</span><span><i class="done"></i>היינו</span><span><i class="bunch"></i>כמה מקומות קרובים, לחיצה מתקרבת</span>
+      <span>נעץ עם תמונה מציג את התמונה הראשונה מהביקור</span>
+    </div>
+    <p class="hint">התקרבו כדי לראות עוד ערים ויישובים. נתוני המפה: Natural Earth, GeoNames, israel-geolocation.</p>
+    <ul id="map-card"></ul>
+  </section>
+  <section id="time-view" class="wrap" style="padding:0" hidden>
+    <p class="hint" id="time-sum"></p>
+    <ul id="time-list" class="journey"></ul>
+  </section>
+  <input type="file" id="photo-input" accept="image/*" multiple hidden>
+  <div class="gate" id="gate" role="dialog" aria-modal="true" aria-label="כניסה" hidden>
+    <form id="gate-form" autocomplete="off">
+      <h2>המקומות שלנו</h2>
+      <p id="gate-text">העמוד הזה פרטי. הקלידו את הקוד שלנו כדי להיכנס.</p>
+      <label id="gate-field">הקוד
+        <input type="password" id="gate-code" maxlength="100" required autocomplete="current-password">
+      </label>
+      <p class="err" id="gate-err" hidden></p>
+      <button class="primary" type="submit" id="gate-go">כניסה</button>
+    </form>
+  </div>
+  <div class="memory" id="memory" role="dialog" aria-modal="true" aria-label="כרטיס זיכרון" hidden></div>
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="תמונה מוגדלת" hidden></div>
+</div>
+
+<script>
+(function () {
+  var LS = { food: 'our-restaurants-v1', trip: 'our-trips-v1' };
+  var COL = { food: 'places', trip: 'trips' };
+  var TXT = {
+    food: { name: 'שם המסעדה', ph: 'למשל: אבו חסן', kind: 'סוג אוכל', kph: 'איטלקי, חומוס, בר…', memo: 'מי המליץ, מה להזמין, צריך להזמין מקום מראש', empty: 'הוסיפו למעלה את המסעדה הראשונה שאתם חולמים עליה.' },
+    trip: { name: 'שם המקום', ph: 'למשל: עין גדי', kind: 'סוג', kph: 'מסלול, מעיין, חוף, חו״ל…', memo: 'מתי הכי כדאי, מה לקחת, כמה זמן צריך', empty: 'הוסיפו למעלה את המקום הראשון שאתם רוצים לטייל בו.' }
+  };
+  // Known spots: used for auto-location by name and as labels on the map.
+  var GAZ = [['ראש הנקרה',33.093,35.105],['נהריה',33.005,35.095],['מבצר מונפורט',33.045,35.226],['עכו העתיקה',32.921,35.069],['פקיעין',32.975,35.33],['צפת',32.966,35.496],['ראש פינה',32.969,35.542],['מטולה',33.28,35.58],['הבניאס',33.248,35.694],['החרמון',33.31,35.77],['אגמון החולה',33.10,35.61],['הר בנטל',33.126,35.783],['קצרין',32.99,35.69],['נחל יהודיה',32.94,35.70],['גמלא',32.903,35.74],['חמת גדר',32.683,35.665],['טבריה',32.795,35.531],['הארבל',32.823,35.498],['נצרת',32.70,35.30],['הר תבור',32.687,35.39],['גן השלושה',32.506,35.447],['בית שאן',32.497,35.502],['חיפה',32.80,34.99],['הגנים הבהאיים',32.814,34.987],['עין הוד',32.70,34.98],['המוחרקה',32.66,35.09],['חוף דור',32.61,34.92],['זכרון יעקב',32.571,34.953],['קיסריה',32.50,34.892],['נתניה',32.33,34.86],['אפולוניה',32.195,34.807],['תל אביב',32.08,34.78],['יפו העתיקה',32.054,34.752],['ירושלים',31.777,35.234],['עין כרם',31.767,35.162],['הסטף',31.77,35.127],['מערת הנטיפים',31.756,35.023],['בית גוברין',31.613,34.898],['אשקלון',31.67,34.57],['עין גדי',31.46,35.39],['מצדה',31.315,35.354],['עין בוקק',31.20,35.36],['ערד',31.26,35.21],['הר סדום',31.07,35.39],['באר שבע',31.25,34.79],['המכתש הגדול',30.93,34.99],['עין עבדת',30.826,34.763],['מצפה רמון',30.61,34.80],['פארק תמנע',29.787,34.989],['הקניון האדום',29.68,34.86],['אילת',29.557,34.951]];
+  var CITIES = [['לונדון',51.51,-0.13],['פריז',48.86,2.35],['רומא',41.9,12.5],['ברלין',52.52,13.4],['מדריד',40.42,-3.7],['ברצלונה',41.39,2.17],['אמסטרדם',52.37,4.9],['פראג',50.08,14.44],['וינה',48.21,16.37],['בודפשט',47.5,19.04],['אתונה',37.98,23.73],['איסטנבול',41.01,28.98],['ליסבון',38.72,-9.14],['ניו יורק',40.71,-74.01],['לוס אנג׳לס',34.05,-118.24],['מיאמי',25.76,-80.19],['מקסיקו סיטי',19.43,-99.13],['ריו דה ז׳נרו',-22.91,-43.17],['בואנוס איירס',-34.6,-58.38],['קהיר',30.04,31.24],['דובאי',25.2,55.27],['מומבאי',19.08,72.88],['דלהי',28.61,77.21],['בנגקוק',13.76,100.5],['סינגפור',1.35,103.82],['טוקיו',35.68,139.69],['סיאול',37.57,126.98],['בייג׳ינג',39.9,116.4],['סידני',-33.87,151.21],['קייפטאון',-33.92,18.42],['ניירובי',-1.29,36.82],['מוסקבה',55.76,37.62],['לרנקה',34.92,33.62],['עמאן',31.95,35.93],['טביליסי',41.72,44.79],['בוקרשט',44.43,26.1],['סופיה',42.7,23.32],['ורשה',52.23,21.01],['קופנהגן',55.68,12.57],['שטוקהולם',59.33,18.07],['רייקיאוויק',64.15,-21.94],['מרקש',31.63,-8.0],['האנוי',21.03,105.85],['קטמנדו',27.72,85.32],['קולומבו',6.93,79.86]];
+  var A2 = {};
+  '840US124CA484MX076BR032AR152CL604PE170CO188CR192CU214DO388JM591PA218EC068BO858UY826GB372IE250FR276DE380IT724ES620PT528NL056BE442LU756CH040AT208DK752SE578NO246FI352IS616PL203CZ703SK348HU642RO100BG300GR196CY792TR191HR705SI688RS499ME008AL807MK070BA233EE428LV440LT804UA643RU268GE051AM031AZ470MT498MD112BY818EG400JO422LB760SY368IQ364IR682SA784AE634QA048BH414KW512OM887YE504MA788TN012DZ434LY356IN144LK524NP764TH704VN116KH418LA104MM458MY702SG360ID608PH156CN392JP410KR158TW496MN398KZ860UZ050BD586PK462MV036AU554NZ242FJ710ZA404KE834TZ231ET800UG646RW516NA072BW716ZW894ZM450MG566NG288GH686SN480MU690SC'
+    .replace(/(\d{3})([A-Z]{2})/g, function (_, n, a) { A2[n] = a; });
+  var regionNames = null;
+  try { regionNames = new Intl.DisplayNames(['he'], { type: 'region' }); } catch (e) {}
+
+  var S = { items: { food: [], trip: [] }, tab: 'food', filter: 'todo', area: null, mode: 'loading', confirmDel: null,
+            busy: {}, uploading: {}, formLoc: null, picking: null, sel: null, mapFilter: 'all', photoTarget: null, light: null, open: null };
+  var cols = null, assets = null;
+  var $ = function (id) { return document.getElementById(id); };
+
+  function h(tag, attrs, kids) {
+    var el = document.createElement(tag);
+    for (var k in (attrs || {})) {
+      if (k === 'text') el.textContent = attrs[k];
+      else if (k.slice(0, 2) === 'on') el.addEventListener(k.slice(2), attrs[k]);
+      else el.setAttribute(k, attrs[k]);
+    }
+    (kids || []).forEach(function (c) { if (c) el.appendChild(c); });
+    return el;
+  }
+  function note(msg) { var n = $('note'); n.hidden = !msg; n.textContent = msg || ''; }
+  function str(v, max) { return typeof v === 'string' ? v.slice(0, max) : ''; }
+  function coord(v, lim) { return typeof v === 'number' && isFinite(v) && Math.abs(v) <= lim ? v : null; }
+  var MAX_PHOTOS = 12, MAX_INLINE = 5, MAX_NOTES = 30;
+  // A photo entry is an uploaded asset's id, or (when uploads are unavailable) a small inline image.
+  function isAssetId(e) { return typeof e === 'string' && /^[\w.-]{1,200}$/.test(e); }
+  function photoSrc(e) {
+    if (isAssetId(e)) return '/api/photo?id=' + e;
+    if (typeof e === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(e)) return e;
+    return '';
+  }
+  // The list, plus the single photo that older entries kept in photoId / photo.
+  function photoList(d) {
+    var out = [];
+    (Array.isArray(d.photos) ? d.photos : []).concat([d.photoId, d.photo]).forEach(function (e) {
+      if (photoSrc(e) && out.indexOf(e) < 0 && out.length < MAX_PHOTOS) out.push(e);
+    });
+    return out;
+  }
+  function clean(d, id) {
+    var lat = coord(d.lat, 85), lng = coord(d.lng, 180);
+    if (lat === null || lng === null) lat = lng = null;
+    return {
+      id: id, name: str(d.name, 80), area: str(d.area, 40), kind: str(d.kind, 40), memo: str(d.memo, 200),
+      done: d.done === true, doneAt: Number(d.doneAt) || 0, createdAt: Number(d.createdAt) || 0,
+      rating: Math.max(0, Math.min(5, Number(d.rating) || 0)),
+      lat: lat, lng: lng, link: /^https:\/\//.test(str(d.link, 600)) ? str(d.link, 600) : '',
+      photos: photoList(d), img: photoSrc(photoList(d)[0]),
+      // What each of us wrote about the visit: { t: text, by: name, at: time }.
+      notes: (Array.isArray(d.notes) ? d.notes : []).slice(0, MAX_NOTES).map(function (n) {
+        return { t: str(n && n.t, 500), by: str(n && n.by, 30), at: Number(n && n.at) || 0 };
+      }).filter(function (n) { return n.t.trim(); })
+    };
+  }
+  function fmtDate(ts) {
+    try { return new Date(ts).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric', year: '2-digit' }); }
+    catch (e) { return ''; }
+  }
+  function findItem(cat, id) { return S.items[cat].filter(function (i) { return i.id === id; })[0]; }
+  function allItems() {
+    return S.items.food.map(function (i) { return { cat: 'food', it: i }; })
+      .concat(S.items.trip.map(function (i) { return { cat: 'trip', it: i }; }));
+  }
+
+  /* ---------- location parsing ---------- */
+  function parseLoc(text) {
+    text = (text || '').trim();
+    if (!text) return null;
+    var m = text.match(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/) ||
+            text.match(/[?&](?:q|query|ll|sll|destination|daddr|center)=(?:loc:)?(-?\d+(?:\.\d+)?)(?:,|%2C)\s*(-?\d+(?:\.\d+)?)/i) ||
+            text.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/) ||
+            text.match(/^\(?\s*(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)\s*\)?$/);
+    var out = { lat: null, lng: null, link: /^https:\/\/\S+$/.test(text) ? text.slice(0, 600) : '' };
+    if (m) {
+      var la = parseFloat(m[1]), ln = parseFloat(m[2]);
+      if (Math.abs(la) <= 85 && Math.abs(ln) <= 180) { out.lat = la; out.lng = ln; }
+    }
+    return out;
+  }
+  function mapsUrl(it) {
+    if (it.link) return it.link;
+    if (it.lat !== null) return 'https://www.google.com/maps/search/?api=1&query=' + it.lat.toFixed(6) + ',' + it.lng.toFixed(6);
+    return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(it.name + (it.area ? ' ' + it.area : ''));
+  }
+
+  /* ---------- storage ---------- */
+  function saveLocal(cat) {
+    try { localStorage.setItem(LS[cat], JSON.stringify(S.items[cat])); }
+    catch (e) { note('אין מספיק מקום לשמירה במכשיר הזה. נסו להסיר תמונות.'); }
+  }
+  function loadLocal(cat) {
+    try { return (JSON.parse(localStorage.getItem(LS[cat])) || []).map(function (d) { return clean(d, String(d.id)); }); }
+    catch (e) { return []; }
+  }
+  function writeFailed(e) {
+    if (e && e.code === 'invalid_argument') {
+      S.mode = 'readonly';
+      note('אין לך הרשאת עריכה ברשימה הזאת. בקשו מבעל/ת הרשימה לשתף אתכם עם הרשאת עריכה.');
+    } else if (e && e.code === 'quota_exceeded') {
+      note('הרשימה מלאה. מחקו מקומות ישנים כדי להוסיף חדשים.');
+    } else {
+      note('השמירה לא הצליחה. בדקו את החיבור ונסו שוב.');
+    }
+    render();
+  }
+  function addItem(cat, data) {
+    if (S.mode === 'local') {
+      data.id = 'l' + Date.now() + Math.random().toString(36).slice(2, 6);
+      S.items[cat].push(clean(data, data.id)); saveLocal(cat); render(); return;
+    }
+    cols[cat].doc().set(data).catch(writeFailed);
+  }
+  function patchItem(cat, id, patch) {
+    if (S.busy[id]) return Promise.resolve();
+    if (S.mode === 'local') {
+      S.items[cat] = S.items[cat].map(function (it) { return it.id === id ? clean(Object.assign({}, it, patch), id) : it; });
+      saveLocal(cat); render(); return Promise.resolve();
+    }
+    S.busy[id] = true;
+    return cols[cat].doc(id).update(patch).catch(writeFailed).then(function () { delete S.busy[id]; });
+  }
+  function dropAsset(id) { if (id && assets) { try { assets.delete(id).catch(function () {}); } catch (e) {} } }
+  function removeItem(cat, id) {
+    var it = findItem(cat, id);
+    S.confirmDel = null;
+    if (S.sel && S.sel.id === id) S.sel = null;
+    if (S.mode === 'local') {
+      S.items[cat] = S.items[cat].filter(function (i) { return i.id !== id; });
+      saveLocal(cat); render(); return;
+    }
+    cols[cat].doc(id).delete().then(function () { if (it) it.photos.filter(isAssetId).forEach(dropAsset); }).catch(writeFailed);
+  }
+
+  /* ---------- photos ---------- */
+  function loadBitmap(file) {
+    if (window.createImageBitmap) return createImageBitmap(file).catch(function () { return viaImg(file); });
+    return viaImg(file);
+  }
+  function viaImg(file) {
+    return new Promise(function (ok, bad) {
+      var url = URL.createObjectURL(file), im = new Image();
+      im.onload = function () { URL.revokeObjectURL(url); ok(im); };
+      im.onerror = function () { URL.revokeObjectURL(url); bad(new Error('img')); };
+      im.src = url;
+    });
+  }
+  function shrink(src, max) {
+    var w = src.width, hh = src.height, f = Math.min(1, max / Math.max(w, hh));
+    var c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(w * f)); c.height = Math.max(1, Math.round(hh * f));
+    c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+    return c;
+  }
+  function makeEntry(file) {
+    return loadBitmap(file).then(function (bmp) {
+      if (assets) {
+        // The server keeps photos up to about 580 KB: a busy picture gets a second, smaller pass.
+        return new Promise(function (ok) { shrink(bmp, 1280).toBlob(ok, 'image/jpeg', 0.8); })
+          .then(function (blob) {
+            if (blob && blob.size > 580000) return new Promise(function (ok) { shrink(bmp, 900).toBlob(ok, 'image/jpeg', 0.68); });
+            return blob;
+          })
+          .then(function (blob) { if (!blob) throw new Error('blob'); return assets.upload(blob); })
+          .then(function (a) { return String(a.id); });
+      }
+      return shrink(bmp, 420).toDataURL('image/jpeg', 0.6);
+    });
+  }
+  function savePhotos(cat, id, list) {
+    // photoId / photo are the old single-photo fields: the list replaces them.
+    // patchItem skips a write while another one to the same place is in flight: wait for it instead of losing photos.
+    if (S.busy[id]) return new Promise(function (ok) { setTimeout(ok, 300); }).then(function () { return savePhotos(cat, id, list); });
+    return patchItem(cat, id, { photos: list, photoId: '', photo: '' });
+  }
+  function addPhotos(cat, id, files) {
+    var first = findItem(cat, id);
+    if (!first || !files.length) return;
+    var limit = assets ? MAX_PHOTOS : MAX_INLINE, room = limit - first.photos.length;
+    if (room <= 0) { note('אפשר לשמור עד ' + limit + ' תמונות למקום. הסירו תמונה כדי להוסיף חדשה.'); return; }
+    var todo = files.slice(0, room), made = [], bad = 0;
+    S.uploading[id] = todo.length; render();
+    todo.reduce(function (chain, f) {
+      return chain.then(function () { return makeEntry(f); })
+        .then(function (e) { made.push(e); }, function () { bad++; })
+        .then(function () { S.uploading[id]--; render(); });
+    }, Promise.resolve()).then(function () {
+      delete S.uploading[id];
+      var cur = findItem(cat, id);
+      if (!cur) { made.filter(isAssetId).forEach(dropAsset); return; }
+      var msg = [];
+      if (bad) msg.push(bad + ' תמונות לא נוספו. נסו שוב בפורמט JPEG או PNG.');
+      if (files.length > todo.length) msg.push('נוספו רק ' + todo.length + ' תמונות, כי המקסימום הוא ' + limit + ' למקום.');
+      note(msg.join(' '));
+      if (made.length) return savePhotos(cat, id, cur.photos.concat(made).slice(0, MAX_PHOTOS));
+      render();
+    });
+  }
+  function removePhoto(cat, id, entry) {
+    var cur = findItem(cat, id);
+    if (!cur) return;
+    savePhotos(cat, id, cur.photos.filter(function (e) { return e !== entry; }))
+      .then(function () { if (isAssetId(entry)) dropAsset(entry); });
+  }
+  $('photo-input').addEventListener('change', function () {
+    var files = [].slice.call(this.files || []), t = S.photoTarget;
+    this.value = ''; S.photoTarget = null;
+    if (files.length && t) addPhotos(t.cat, t.id, files);
+  });
+
+  function renderLight() {
+    var box = $('lightbox'), L = S.light, it = L && findItem(L.cat, L.id);
+    if (!it || !it.photos.length) { S.light = null; box.hidden = true; box.textContent = ''; return; }
+    L.i = Math.max(0, Math.min(it.photos.length - 1, L.i));
+    var entry = it.photos[L.i], many = it.photos.length > 1;
+    function step(d) { L.i = (L.i + d + it.photos.length) % it.photos.length; L.confirm = false; renderLight(); }
+    box.textContent = ''; box.hidden = false;
+    box.appendChild(h('img', { src: photoSrc(entry), alt: 'תמונה מ' + it.name }));
+    var bar = h('div', { class: 'actions' }, [
+      many ? h('button', { type: 'button', text: 'הקודמת', onclick: function () { step(-1); } }) : null,
+      many ? h('span', { dir: 'ltr', text: (L.i + 1) + ' / ' + it.photos.length }) : null,
+      many ? h('button', { type: 'button', text: 'הבאה', onclick: function () { step(1); } }) : null,
+      h('button', { type: 'button', id: 'light-close', text: 'סגירה', onclick: function () { S.light = null; renderLight(); } })
+    ]);
+    if (S.mode !== 'readonly') {
+      if (L.confirm) {
+        bar.appendChild(h('button', { type: 'button', class: 'danger', text: 'כן, להסיר', onclick: function () { L.confirm = false; removePhoto(L.cat, L.id, entry); } }));
+        bar.appendChild(h('button', { type: 'button', text: 'ביטול', onclick: function () { L.confirm = false; renderLight(); } }));
+      } else bar.appendChild(h('button', { type: 'button', class: 'danger', text: 'הסרת התמונה', onclick: function () { L.confirm = true; renderLight(); } }));
+    }
+    box.appendChild(bar);
+  }
+  $('lightbox').addEventListener('click', function (e) { if (e.target === this) { S.light = null; renderLight(); } });
+  window.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    if (S.light) { S.light = null; renderLight(); } else if (S.open) closeMemory();
+  });
+
+  /* ---------- world map ---------- */
+  var M = { cx: 0.5, cy: 0.42, k: 1, W: 0, H: 0, countries: [], loaded: false, failed: false, fitted: false, dirty: false, pins: [], bunches: [], caption: '' };
+  var canvas = $('map'), ctx = canvas.getContext('2d');
+  function proj(lng, lat) {
+    var s = Math.sin(lat * Math.PI / 180);
+    return [(lng + 180) / 360, 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)];
+  }
+  function unproj(x, y) {
+    return [x * 360 - 180, Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180 / Math.PI];
+  }
+  function toScreen(p) { return [(p[0] - M.cx) * M.k + M.W / 2, (p[1] - M.cy) * M.k + M.H / 2]; }
+  function clampView() {
+    var minK = Math.max(M.W, 200), maxK = minK * 6000;
+    M.k = Math.max(minK, Math.min(maxK, M.k));
+    M.cx = Math.max(0, Math.min(1, M.cx)); M.cy = Math.max(0.08, Math.min(0.85, M.cy));
+  }
+  function zoomAt(px, py, f) {
+    var wx = (px - M.W / 2) / M.k + M.cx, wy = (py - M.H / 2) / M.k + M.cy;
+    M.k *= f; clampView();
+    M.cx = wx - (px - M.W / 2) / M.k; M.cy = wy - (py - M.H / 2) / M.k;
+    clampView(); redraw();
+  }
+  function fit(pts, pad) {
+    if (!pts.length || !M.W) return;
+    var x0 = 9, y0 = 9, x1 = -9, y1 = -9;
+    pts.forEach(function (p) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); });
+    var dx = Math.max(x1 - x0, pad), dy = Math.max(y1 - y0, pad);
+    M.cx = (x0 + x1) / 2; M.cy = (y0 + y1) / 2;
+    M.k = Math.min(M.W / dx, M.H / dy) * 0.78;
+    clampView(); redraw();
+  }
+  function viewHome() { fit([proj(34.2, 29.4), proj(35.95, 33.4)], 0.004); }
+  function viewWorld() { M.cx = 0.5; M.cy = 0.40; M.k = 1; clampView(); redraw(); }
+  function loadWorld() {
+    fetch('world.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (list) {
+      M.countries = list.map(function (c) {
+        var id = ('000' + c.i).slice(-3), bb = [9, 9, -9, -9];
+        var rings = c.r.map(function (flat) {
+          var a = new Float32Array(flat.length), rb = [9, 9, -9, -9], prev = null, shift = 0;
+          for (var i = 0; i < flat.length; i += 2) {
+            // An outline that crosses the date line keeps going past 180 degrees instead of jumping across the whole map.
+            var lng = flat[i] / 100;
+            if (prev !== null && lng - prev > 180) shift -= 360; else if (prev !== null && prev - lng > 180) shift += 360;
+            prev = lng;
+            var p = proj(lng + shift, Math.max(-84, Math.min(84, flat[i + 1] / 100)));
+            a[i] = p[0]; a[i + 1] = p[1];
+            if (p[0] < rb[0]) rb[0] = p[0]; if (p[1] < rb[1]) rb[1] = p[1];
+            if (p[0] > rb[2]) rb[2] = p[0]; if (p[1] > rb[3]) rb[3] = p[1];
+          }
+          bb = [Math.min(bb[0], rb[0]), Math.min(bb[1], rb[1]), Math.max(bb[2], rb[2]), Math.max(bb[3], rb[3])];
+          return { a: a, bb: rb };
+        });
+        var home = id === '376' || id === '275';
+        var label = home ? 'בארץ' : c.n;
+        if (!home && A2[id] && regionNames) { try { label = regionNames.of(A2[id]) || c.n; } catch (e) {} }
+        return { key: home ? 'home' : (id + c.n), label: label, rings: rings, bb: bb };
+      });
+      M.loaded = true; render();
+    }).catch(function () { M.failed = true; redraw(); });
+  }
+  // Town and village labels: [name, lat, lng, tier 1 (largest) to 4], bucketed by whole degree.
+  function toGrid(list, skipNear) {
+    var grid = {};
+    list.forEach(function (r) {
+      if (!Array.isArray(r) || typeof r[0] !== 'string' || typeof r[1] !== 'number' || typeof r[2] !== 'number') return;
+      // The big cities already labelled in Hebrew are not repeated in English.
+      if (skipNear && r[3] <= 2 && skipNear.some(function (c) { return Math.abs(c[1] - r[1]) < 0.25 && Math.abs(c[2] - r[2]) < 0.25; })) return;
+      var k = Math.floor(r[2]) + ',' + Math.floor(r[1]);
+      (grid[k] || (grid[k] = [])).push(r);
+    });
+    return grid;
+  }
+  function normName(t) { return String(t).replace(/['"׳״`]/g, '').replace(/\s*-\s*/g, ' ').replace(/\s+/g, ' ').trim(); }
+  var IL_BY_NAME = {};
+  function loadLabels() {
+    fetch('places-il.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (list) {
+      M.il = toGrid(list, null);
+      var names = $('names-trip'), areas = $('areas-list');
+      list.forEach(function (r) {
+        if (typeof r[0] !== 'string') return;
+        IL_BY_NAME[normName(r[0])] = [r[1], r[2]];
+        names.appendChild(h('option', { value: r[0] }));
+        if (r[3] <= 3) areas.appendChild(h('option', { value: r[0] }));
+      });
+      redraw();
+    }).catch(function () {});
+    fetch('places-world.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (list) {
+      M.world = toGrid(list, CITIES); redraw();
+    }).catch(function () {});
+  }
+  function inRing(a, x, y) {
+    var inside = false;
+    for (var i = 0, j = a.length - 2; i < a.length; j = i, i += 2) {
+      if ((a[i + 1] > y) !== (a[j + 1] > y) && x < (a[j] - a[i]) * (y - a[i + 1]) / (a[j + 1] - a[i + 1]) + a[i]) inside = !inside;
+    }
+    return inside;
+  }
+  function countryAt(p) {
+    var best = null, bestArea = 9;
+    M.countries.forEach(function (c) {
+      if (p[0] < c.bb[0] || p[0] > c.bb[2] || p[1] < c.bb[1] || p[1] > c.bb[3]) return;
+      c.rings.forEach(function (r) {
+        var b = r.bb;
+        if (p[0] < b[0] || p[0] > b[2] || p[1] < b[1] || p[1] > b[3]) return;
+        var area = (b[2] - b[0]) * (b[3] - b[1]);
+        if (area < bestArea && inRing(r.a, p[0], p[1])) { best = c; bestArea = area; }
+      });
+    });
+    return best;
+  }
+  function seenCountries() {
+    var seen = {}, order = [];
+    if (!M.loaded) return order;
+    allItems().forEach(function (e) {
+      if (!e.it.done || e.it.lat === null) return;
+      var c = countryAt(proj(e.it.lng, e.it.lat));
+      if (c && !seen[c.key]) { seen[c.key] = 1; order.push(c); }
+    });
+    return order;
+  }
+  var seenKeys = {};
+  function redraw() { if (!M.dirty) { M.dirty = true; requestAnimationFrame(draw); } }
+  function draw() {
+    M.dirty = false;
+    if (!M.W || S.tab !== 'map') return;
+    var cs = getComputedStyle(document.documentElement), v = function (n) { return cs.getPropertyValue(n).trim(); };
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = v('--sea'); ctx.fillRect(0, 0, M.W, M.H);
+    var x0 = M.cx - M.W / 2 / M.k, x1 = M.cx + M.W / 2 / M.k, y0 = M.cy - M.H / 2 / M.k, y1 = M.cy + M.H / 2 / M.k;
+    var ox = M.W / 2 - M.cx * M.k, oy = M.H / 2 - M.cy * M.k, k = M.k;
+    ctx.lineWidth = 1; ctx.lineJoin = 'round'; ctx.strokeStyle = v('--line');
+    var land = v('--land'), seen = v('--land-seen');
+    M.countries.forEach(function (c) {
+      if (c.bb[2] < x0 || c.bb[0] > x1 || c.bb[3] < y0 || c.bb[1] > y1) return;
+      ctx.beginPath();
+      c.rings.forEach(function (r) {
+        var b = r.bb, a = r.a;
+        if (b[2] < x0 || b[0] > x1 || b[3] < y0 || b[1] > y1) return;
+        ctx.moveTo(a[0] * k + ox, a[1] * k + oy);
+        for (var i = 2; i < a.length; i += 2) ctx.lineTo(a[i] * k + ox, a[i + 1] * k + oy);
+        ctx.closePath();
+      });
+      ctx.fillStyle = seenKeys[c.key] ? seen : land;
+      ctx.fill(); ctx.stroke();
+    });
+    if (M.failed) {
+      ctx.fillStyle = v('--muted'); ctx.font = '14px ' + v('--body'); ctx.textAlign = 'center'; ctx.direction = 'rtl';
+      ctx.fillText('ציור המפה לא נטען. הנעצים עדיין מוצגים.', M.W / 2, M.H / 2);
+    }
+    // place labels, skipping overlaps and labels under a pin
+    var z = M.k / Math.max(M.W, 200), boxes = [];
+    M.pins.forEach(function (pn) { var s = toScreen(pn.p); boxes.push([s[0] - 24, s[1] - 24, s[0] + 24, s[1] + 24]); });
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    var muted = v('--muted'), ink = v('--ink'), body = v('--body'), placed = 0;
+    var FONT = { 1: '600 13px ', 2: '500 12.5px ', 3: '12px ', 4: '11.5px ' };
+    // One label: a dot and a name, skipped when it would overlap a pin or an earlier (more important) label.
+    function label(name, lng, lat, tier, rtl) {
+      if (placed >= 150) return;
+      var s = toScreen(proj(lng, lat));
+      if (s[0] < -20 || s[0] > M.W || s[1] < 0 || s[1] > M.H) return;
+      ctx.font = FONT[tier] + body;
+      var w = ctx.measureText(name).width, box = [s[0] - 5, s[1] - 9, s[0] + w + 11, s[1] + 9];
+      for (var i = 0; i < boxes.length; i++) {
+        var b = boxes[i];
+        if (box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1]) return;
+      }
+      boxes.push(box); placed++;
+      ctx.fillStyle = tier <= 2 ? ink : muted;
+      ctx.direction = rtl ? 'rtl' : 'ltr';
+      ctx.beginPath(); ctx.arc(s[0], s[1], tier <= 2 ? 2.4 : 1.8, 0, 7); ctx.fill();
+      ctx.fillText(name, s[0] + 6, s[1]);
+    }
+    // Which sizes of town show at this zoom (z = how many times the world's width fits the map).
+    function maxTier(steps) { var t = 0; steps.forEach(function (zz, i) { if (z >= zz) t = i + 1; }); return t; }
+    var wT = maxTier([2.5, 6, 14, 32]), iT = maxTier([16, 55, 110, 170]);
+    var ll0 = unproj(x0, y1), ll1 = unproj(x1, y0);
+    function sweep(grid, top, rtl) {
+      if (!grid || !top) return;
+      for (var t = 1; t <= top; t++) {
+        for (var gx = Math.floor(ll0[0]); gx <= Math.floor(ll1[0]); gx++) {
+          for (var gy = Math.floor(ll0[1]); gy <= Math.floor(ll1[1]); gy++) {
+            var cell = grid[gx + ',' + gy];
+            if (!cell) continue;
+            for (var i = 0; i < cell.length; i++) if (cell[i][3] === t) label(cell[i][0], cell[i][2], cell[i][1], t, rtl);
+          }
+        }
+      }
+    }
+    if (z >= 2.5) CITIES.forEach(function (g) { label(g[0], g[2], g[1], 1, true); });
+    sweep(M.il, Math.min(iT, 2), true);
+    sweep(M.world, Math.min(wT, 2), false);
+    if (z >= 45) GAZ.forEach(function (g) { label(g[0], g[2], g[1], 3, true); });
+    if (iT > 2) for (var t3 = 3; t3 <= iT; t3++) sweepTier(M.il, t3, true);
+    if (wT > 2) for (var t4 = 3; t4 <= wT; t4++) sweepTier(M.world, t4, false);
+    function sweepTier(grid, t, rtl) {
+      if (!grid) return;
+      for (var gx = Math.floor(ll0[0]); gx <= Math.floor(ll1[0]); gx++) {
+        for (var gy = Math.floor(ll0[1]); gy <= Math.floor(ll1[1]); gy++) {
+          var cell = grid[gx + ',' + gy];
+          if (!cell) continue;
+          for (var i = 0; i < cell.length; i++) if (cell[i][3] === t) label(cell[i][0], cell[i][2], cell[i][1], t, rtl);
+        }
+      }
+    }
+    // Pins that would sit on top of each other become one circle with a count.
+    var groups = [];
+    M.pins.forEach(function (pn) {
+      var s = toScreen(pn.p), g = null;
+      if (!pn.temp && !pn.sel && !S.picking) {
+        for (var i = 0; i < groups.length && !g; i++) {
+          var c = groups[i];
+          if (c.open && Math.abs(c.x - s[0]) < 34 && Math.abs(c.y - s[1]) < 34) g = c;
+        }
+      }
+      if (g) { g.x = (g.x * g.pins.length + s[0]) / (g.pins.length + 1); g.y = (g.y * g.pins.length + s[1]) / (g.pins.length + 1); g.pins.push(pn); }
+      else groups.push({ x: s[0], y: s[1], pins: [pn], open: !pn.temp && !pn.sel && !S.picking });
+    });
+    var used = 0, layer = $('pins');
+    groups.forEach(function (g) {
+      if (g.pins.length === 1) {
+        g.pins[0].el.hidden = false;
+        g.pins[0].el.style.transform = 'translate(' + g.x.toFixed(1) + 'px,' + g.y.toFixed(1) + 'px)';
+        return;
+      }
+      g.pins.forEach(function (pn) { pn.el.hidden = true; });
+      var el = M.bunches[used];
+      if (!el) {
+        el = h('button', { type: 'button', class: 'pin bunch', onclick: function () { openBunch(this._pins); } });
+        M.bunches.push(el); layer.appendChild(el);
+      }
+      used++;
+      el._pins = g.pins; el.hidden = false;
+      if (el._n !== g.pins.length) { el._n = g.pins.length; el.textContent = String(el._n); el.setAttribute('aria-label', el._n + ' מקומות קרובים. לחיצה מתקרבת אליהם'); }
+      el.style.transform = 'translate(' + g.x.toFixed(1) + 'px,' + g.y.toFixed(1) + 'px)';
+    });
+    for (var u = used; u < M.bunches.length; u++) M.bunches[u].hidden = true;
+  }
+  function openBunch(pins) {
+    if (!pins || !pins.length) return;
+    var x0 = 9, y0 = 9, x1 = -9, y1 = -9;
+    pins.forEach(function (pn) { x0 = Math.min(x0, pn.p[0]); x1 = Math.max(x1, pn.p[0]); y0 = Math.min(y0, pn.p[1]); y1 = Math.max(y1, pn.p[1]); });
+    // Places at practically the same spot never separate by zooming: show them one at a time instead.
+    if (Math.max(x1 - x0, y1 - y0) * Math.max(M.W, 200) * 6000 < 60) { S.sel = { cat: pins[0].cat, id: pins[0].id }; M.caption = ''; render(); return; }
+    fit(pins.map(function (pn) { return pn.p; }), 0.00002);
+  }
+  function resizeMap() {
+    var box = $('mapbox'), w = box.clientWidth, hh = box.clientHeight;
+    if (!w || !hh) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    M.W = w; M.H = hh; canvas.width = Math.round(w * dpr); canvas.height = Math.round(hh * dpr);
+    if (!M.fitted && S.mode !== 'loading') { M.fitted = true; fitPins(); }
+    else if (!M.fitted) viewHome(); else { clampView(); redraw(); }
+  }
+  function fitPins() {
+    var pts = M.pins.filter(function (p) { return !p.temp; }).map(function (p) { return p.p; });
+    if (pts.length) fit(pts, 0.004); else viewHome();
+  }
+  if (window.ResizeObserver) new ResizeObserver(resizeMap).observe($('mapbox'));
+  window.addEventListener('resize', resizeMap);
+
+  // pointer: drag to pan, pinch or wheel to zoom, tap to pick
+  var ptrs = {}, moved = 0, pinch = 0;
+  function local(e) { var r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+  canvas.addEventListener('pointerdown', function (e) {
+    try { canvas.setPointerCapture(e.pointerId); } catch (x) {}
+    ptrs[e.pointerId] = local(e); moved = Object.keys(ptrs).length > 1 ? 99 : 0; pinch = 0;
+  });
+  canvas.addEventListener('pointermove', function (e) {
+    if (!ptrs[e.pointerId]) return;
+    var prev = ptrs[e.pointerId], cur = local(e), ids = Object.keys(ptrs);
+    ptrs[e.pointerId] = cur;
+    if (ids.length === 1) {
+      moved += Math.abs(cur[0] - prev[0]) + Math.abs(cur[1] - prev[1]);
+      M.cx -= (cur[0] - prev[0]) / M.k; M.cy -= (cur[1] - prev[1]) / M.k; clampView(); redraw();
+    } else if (ids.length === 2) {
+      var a = ptrs[ids[0]], b = ptrs[ids[1]], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      if (pinch && d) zoomAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, d / pinch);
+      pinch = d;
+    }
+  });
+  function up(e) {
+    var p = ptrs[e.pointerId]; delete ptrs[e.pointerId]; pinch = 0;
+    if (p && e.type === 'pointerup' && moved < 8 && !Object.keys(ptrs).length) tap(p);
+  }
+  canvas.addEventListener('pointerup', up);
+  canvas.addEventListener('pointercancel', up);
+  canvas.addEventListener('wheel', function (e) {
+    e.preventDefault(); var p = local(e); zoomAt(p[0], p[1], Math.exp(-e.deltaY * 0.0022));
+  }, { passive: false });
+  function tap(s) {
+    var w = [(s[0] - M.W / 2) / M.k + M.cx, (s[1] - M.H / 2) / M.k + M.cy], ll = unproj(w[0], w[1]);
+    if (S.picking) {
+      var t = S.picking, loc = { lat: +ll[1].toFixed(5), lng: +ll[0].toFixed(5) };
+      S.picking = null;
+      if (t.form) { S.formLoc = loc; $('f-loc').value = ''; go(t.cat); }
+      else { S.sel = { cat: t.cat, id: t.id }; patchItem(t.cat, t.id, loc); render(); }
+      return;
+    }
+    var c = countryAt(w);
+    M.caption = c ? c.label : '';
+    if (S.sel) { S.sel = null; render(); } else renderMapChrome();
+  }
+  $('z-in').addEventListener('click', function () { zoomAt(M.W / 2, M.H / 2, 1.8); });
+  $('z-out').addEventListener('click', function () { zoomAt(M.W / 2, M.H / 2, 1 / 1.8); });
+  $('z-home').addEventListener('click', viewHome);
+  $('z-world').addEventListener('click', viewWorld);
+  $('banner-cancel').addEventListener('click', function () {
+    var t = S.picking; S.picking = null;
+    if (t && t.form) go(t.cat); else render();
+  });
+  $('map-filter').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    S.mapFilter = b.dataset.m; S.sel = null; render();
+  });
+
+  function renderMapChrome() {
+    $('mapbox').classList.toggle('picking', !!S.picking);
+    $('banner').hidden = !S.picking;
+    if (S.picking) $('banner-text').textContent = 'גררו והתקרבו, ואז הקישו על המפה במקום של "' + S.picking.name + '"';
+    $('caption').hidden = !M.caption || !!S.picking;
+    $('caption').textContent = M.caption;
+  }
+  function renderMap() {
+    var seen = seenCountries();
+    seenKeys = {}; seen.forEach(function (c) { seenKeys[c.key] = 1; });
+    var all = allItems(), located = all.filter(function (e) { return e.it.lat !== null; });
+    var sum = $('map-sum'); sum.textContent = '';
+    sum.appendChild(h('b', { text: String(located.length) }));
+    sum.appendChild(document.createTextNode(' נעצים במפה'));
+    if (seen.length) {
+      sum.appendChild(document.createTextNode(' · היינו ב־'));
+      sum.appendChild(h('b', { text: String(seen.length) }));
+      sum.appendChild(document.createTextNode(seen.length === 1 ? ' מדינה' : ' מדינות'));
+    }
+    var missing = all.length - located.length;
+    if (missing) sum.appendChild(document.createTextNode(' · ' + missing + ' מקומות עוד בלי מיקום'));
+    var chips = $('map-countries'); chips.textContent = '';
+    seen.forEach(function (c) {
+      chips.appendChild(h('button', { type: 'button', class: 'chip', text: c.label, onclick: function () {
+        fit([[c.bb[0], c.bb[1]], [c.bb[2], c.bb[3]]], 0.004);
+      } }));
+    });
+    [].forEach.call($('map-filter').children, function (b) { b.setAttribute('aria-pressed', String(b.dataset.m === S.mapFilter)); });
+
+    var layer = $('pins'); layer.textContent = ''; M.pins = []; M.bunches = [];
+    located.forEach(function (e) {
+      var it = e.it, f = S.mapFilter;
+      if ((f === 'food' || f === 'trip') && e.cat !== f) return;
+      if (f === 'done' && !it.done) return;
+      var sel = S.sel && S.sel.id === it.id;
+      var el = h('button', {
+        type: 'button', class: 'pin ' + e.cat + (it.done ? ' done' : '') + (it.done && it.img ? ' has-photo' : '') + (sel ? ' sel' : ''),
+        'aria-label': it.name + (it.done ? ' (היינו)' : ''), title: it.name,
+        onclick: function () { S.sel = sel ? null : { cat: e.cat, id: it.id }; M.caption = ''; render(); }
+      });
+      if (it.done && it.img) el.appendChild(h('img', { src: it.img, alt: '' }));
+      else if (it.done) el.textContent = '✓';
+      layer.appendChild(el);
+      M.pins.push({ el: el, p: proj(it.lng, it.lat), sel: !!sel, cat: e.cat, id: it.id });
+    });
+    if (S.formLoc) {
+      var t = h('div', { class: 'pin temp' });
+      layer.appendChild(t); M.pins.push({ el: t, p: proj(S.formLoc.lng, S.formLoc.lat), temp: true });
+    }
+    var card = $('map-card'); card.textContent = '';
+    var cur = S.sel && findItem(S.sel.cat, S.sel.id);
+    if (cur) card.appendChild(ticket(cur, S.sel.cat, true));
+    else if (!located.length && !S.picking) card.appendChild(h('li', { class: 'empty' }, [
+      h('b', { text: 'עוד אין נעצים במפה' }),
+      document.createTextNode('הוסיפו מיקום למקום ברשימות, בהדבקת קישור מגוגל מפות או בלחיצה על "סימון במפה".')
+    ]));
+    renderMapChrome();
+    if (S.tab === 'map') { resizeMap(); redraw(); }
+  }
+  function showOnMap(cat, it) {
+    S.sel = { cat: cat, id: it.id }; S.mapFilter = 'all'; M.fitted = true;
+    go('map');
+    var p = proj(it.lng, it.lat);
+    M.cx = p[0]; M.cy = p[1]; M.k = Math.max(M.k, Math.max(M.W, 200) * 120); clampView(); redraw();
+  }
+  function startPick(target) {
+    S.picking = target; S.sel = null; M.caption = '';
+    go('map');
+  }
+
+  /* ---------- tickets ---------- */
+  function visible(cat) {
+    return S.items[cat].filter(function (it) {
+      if (S.filter === 'todo' && it.done) return false;
+      if (S.filter === 'done' && !it.done) return false;
+      if (S.area && it.area !== S.area) return false;
+      return true;
+    }).sort(function (a, b) {
+      if (a.done !== b.done) return a.done ? 1 : -1;
+      return a.done ? b.doneAt - a.doneAt : b.createdAt - a.createdAt;
+    });
+  }
+  function ticket(it, cat, onMap) {
+    var canWrite = S.mode !== 'readonly';
+    var check = h('button', {
+      class: 'check', type: 'button', 'aria-pressed': String(it.done),
+      'aria-label': (it.done ? 'ביטול הסימון של ' : 'סימון שהיינו ב') + it.name,
+      onclick: function () { patchItem(cat, it.id, it.done ? { done: false, doneAt: 0, rating: 0 } : { done: true, doneAt: Date.now() }); }
+    });
+    check.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg>';
+    if (!canWrite) check.disabled = true;
+
+    var body = h('div', { class: 'body' }, [h('p', { class: 'name' }, [
+      h('button', { type: 'button', text: it.name, title: 'פתיחת כרטיס הזיכרון', onclick: function () { openMemory(cat, it.id); } })
+    ])]);
+    if (it.area || it.kind) body.appendChild(h('div', { class: 'meta' }, [
+      it.area ? h('span', { class: 'tag', text: it.area }) : null,
+      it.kind ? h('span', { class: 'tag', text: it.kind }) : null
+    ]));
+    if (it.memo) body.appendChild(h('p', { class: 'memo', text: it.memo }));
+    if (it.photos.length) {
+      var shots = h('div', { class: 'shots' + (it.photos.length === 1 ? ' one' : '') });
+      it.photos.forEach(function (e, i) {
+        shots.appendChild(h('button', { type: 'button', 'aria-label': 'הגדלת תמונה ' + (i + 1) + ' מתוך ' + it.photos.length,
+          onclick: function () { S.light = { cat: cat, id: it.id, i: i }; renderLight(); } },
+          [h('img', { src: photoSrc(e), alt: 'תמונה מ' + it.name, loading: 'lazy' })]));
+      });
+      body.appendChild(shots);
+    }
+
+    var row = h('div', { class: 'row' }, [
+      h('a', { href: mapsUrl(it), target: '_blank', rel: 'noopener', text: 'פתיחה בגוגל מפות' })
+    ]);
+    if (it.lat !== null) {
+      row.appendChild(h('a', { href: 'https://www.google.com/maps/dir/?api=1&destination=' + it.lat.toFixed(6) + ',' + it.lng.toFixed(6), target: '_blank', rel: 'noopener', text: 'ניווט' }));
+      if (!onMap) row.appendChild(h('button', { type: 'button', class: 'link strong', text: 'הצגה במפה', onclick: function () { showOnMap(cat, it); } }));
+    }
+    if (canWrite) row.appendChild(h('button', {
+      type: 'button', class: 'link' + (it.lat === null ? ' strong' : ''), text: it.lat === null ? 'נעיצה במפה' : 'הזזת הנעץ',
+      onclick: function () { startPick({ cat: cat, id: it.id, name: it.name }); }
+    }));
+    row.appendChild(h('button', { type: 'button', class: 'link strong',
+      text: it.notes.length ? 'כרטיס הזיכרון (' + it.notes.length + ')' : 'כרטיס הזיכרון', onclick: function () { openMemory(cat, it.id); } }));
+    body.appendChild(row);
+
+    if (it.done) {
+      var row2 = h('div', { class: 'row' });
+      if (canWrite) {
+        var stars = h('span', { class: 'stars', role: 'group', 'aria-label': 'איך היה?' });
+        for (var i = 1; i <= 5; i++) (function (n) {
+          stars.appendChild(h('button', {
+            type: 'button', class: n <= it.rating ? 'on' : '', text: '★', 'aria-label': n + ' כוכבים', 'aria-pressed': String(n === it.rating),
+            onclick: function () { patchItem(cat, it.id, { rating: it.rating === n ? 0 : n }); }
+          }));
+        })(i);
+        row2.appendChild(stars);
+        if (S.uploading[it.id]) row2.appendChild(h('span', { text: 'מעלים ' + S.uploading[it.id] + ' תמונות…' }));
+        else row2.appendChild(h('button', { type: 'button', class: 'ghost small', text: it.photos.length ? 'הוספת תמונות נוספות' : 'הוספת תמונות מהביקור',
+          onclick: function () { S.photoTarget = { cat: cat, id: it.id }; $('photo-input').click(); } }));
+      } else if (it.rating) row2.appendChild(h('span', { text: '★'.repeat(it.rating) }));
+      if (row2.childNodes.length) body.appendChild(row2);
+    }
+    if (canWrite) {
+      var row3 = h('div', { class: 'row' });
+      if (S.confirmDel === it.id) {
+        row3.appendChild(h('button', { type: 'button', class: 'link danger', text: 'כן, למחוק', onclick: function () { removeItem(cat, it.id); } }));
+        row3.appendChild(h('button', { type: 'button', class: 'link', text: 'ביטול', onclick: function () { S.confirmDel = null; render(); } }));
+      } else {
+        row3.appendChild(h('button', { type: 'button', class: 'link', text: 'מחיקה', onclick: function () { S.confirmDel = it.id; render(); } }));
+      }
+      body.appendChild(row3);
+    }
+    var stamp = it.done ? h('div', { class: 'stamp', 'aria-hidden': 'true' }, [
+      document.createTextNode('היינו'), it.doneAt ? h('small', { text: fmtDate(it.doneAt) }) : null
+    ]) : null;
+    return h('li', { class: 'ticket' + (it.done ? ' done' : '') }, [check, body, stamp]);
+  }
+
+  /* ---------- memory card ---------- */
+  var ME_KEY = 'our-places-me';
+  function myName() { try { return localStorage.getItem(ME_KEY) || ''; } catch (e) { return ''; } }
+  function openMemory(cat, id) { S.open = { cat: cat, id: id, del: -1 }; renderMemory(); $('memory').scrollTop = 0; var c = $('mem-close'); if (c) c.focus(); }
+  function closeMemory() { S.open = null; renderMemory(); }
+  function dateValue(ts) {
+    var d = new Date(ts || Date.now()), p = function (n) { return ('0' + n).slice(-2); };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  }
+  function longDate(ts) {
+    try { return new Date(ts).toLocaleDateString('he-IL', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return ''; }
+  }
+  function renderMemory() {
+    var box = $('memory'), O = S.open, it = O && findItem(O.cat, O.id);
+    if (!it) { S.open = null; box.hidden = true; box.textContent = ''; document.body.style.overflow = ''; return; }
+    var cat = O.cat, canWrite = S.mode !== 'readonly';
+    // Redrawn whenever the shared list changes: keep what is being typed.
+    var oldText = $('mem-text'), draft = oldText ? oldText.value : (O.draft || ''), typing = oldText && document.activeElement === oldText;
+    var oldBy = $('mem-by'), by = oldBy ? oldBy.value : myName(), top = box.scrollTop;
+    box.textContent = ''; box.hidden = false; document.body.style.overflow = 'hidden';
+
+    var inner = h('div', { class: 'inner' });
+    inner.appendChild(h('div', { class: 'top' }, [
+      h('button', { type: 'button', class: 'ghost small', id: 'mem-close', text: 'חזרה', onclick: closeMemory }),
+      it.lat !== null ? h('button', { type: 'button', class: 'link strong', text: 'הצגה במפה', onclick: function () { S.open = null; renderMemory(); showOnMap(cat, it); } }) : null
+    ]));
+    if (it.photos.length) inner.appendChild(h('button', { type: 'button', class: 'hero', 'aria-label': 'הגדלת התמונה',
+      onclick: function () { S.light = { cat: cat, id: it.id, i: 0 }; renderLight(); } }, [
+      h('img', { src: photoSrc(it.photos[0]), alt: 'תמונה מ' + it.name }),
+      it.photos.length > 1 ? h('span', { text: it.photos.length + ' תמונות' }) : null
+    ]));
+
+    var head = h('div', { class: 'mem-head' + (it.done ? ' done' : '') }, [h('h2', { text: it.name })]);
+    if (it.area || it.kind) head.appendChild(h('div', { class: 'meta' }, [
+      it.area ? h('span', { class: 'tag', text: it.area }) : null,
+      it.kind ? h('span', { class: 'tag', text: it.kind }) : null
+    ]));
+    if (it.memo) head.appendChild(h('p', { class: 'memo', text: it.memo }));
+    if (it.done) head.appendChild(h('div', { class: 'stamp', 'aria-hidden': 'true' }, [
+      document.createTextNode('היינו'), it.doneAt ? h('small', { text: fmtDate(it.doneAt) }) : null
+    ]));
+    var links = h('div', { class: 'row' }, [h('a', { href: mapsUrl(it), target: '_blank', rel: 'noopener', text: 'פתיחה בגוגל מפות' })]);
+    if (it.lat !== null) links.appendChild(h('a', { href: 'https://www.google.com/maps/dir/?api=1&destination=' + it.lat.toFixed(6) + ',' + it.lng.toFixed(6), target: '_blank', rel: 'noopener', text: 'ניווט' }));
+    head.appendChild(links);
+    inner.appendChild(head);
+
+    // the visit
+    var visit = h('section', {}, [h('h3', { text: 'הביקור' })]);
+    if (!it.done) {
+      visit.appendChild(h('p', { class: 'hint', text: 'עוד לא היינו כאן. אחרי הביקור אפשר לשמור תאריך, דירוג, תמונות ומה שזוכרים.' }));
+      if (canWrite) visit.appendChild(h('div', { class: 'actions' }, [
+        h('button', { type: 'button', class: 'primary', text: 'היינו כאן!', onclick: function () { patchItem(cat, it.id, { done: true, doneAt: Date.now() }); } })
+      ]));
+    } else if (canWrite) {
+      var date = h('input', { type: 'date', value: dateValue(it.doneAt), max: dateValue(Date.now()) });
+      date.addEventListener('change', function () {
+        var t = new Date(date.value + 'T12:00').getTime();
+        if (isFinite(t)) patchItem(cat, it.id, { doneAt: t });
+      });
+      visit.appendChild(h('label', { class: 'field' }, [document.createTextNode('מתי היינו'), date]));
+      var stars = h('span', { class: 'stars', role: 'group', 'aria-label': 'איך היה?' });
+      for (var i = 1; i <= 5; i++) (function (n) {
+        stars.appendChild(h('button', { type: 'button', class: n <= it.rating ? 'on' : '', text: '★', 'aria-label': n + ' כוכבים', 'aria-pressed': String(n === it.rating),
+          onclick: function () { patchItem(cat, it.id, { rating: it.rating === n ? 0 : n }); } }));
+      })(i);
+      visit.appendChild(h('div', { class: 'row' }, [document.createTextNode('איך היה?'), stars]));
+    } else {
+      visit.appendChild(h('p', { class: 'memo', text: (it.doneAt ? 'היינו ב־' + longDate(it.doneAt) : 'היינו') + (it.rating ? ' · ' + '★'.repeat(it.rating) : '') }));
+    }
+    inner.appendChild(visit);
+
+    // what we remember
+    var mem = h('section', {}, [h('h3', { text: 'מה אנחנו זוכרים' })]);
+    if (it.notes.length) {
+      var ul = h('ul', { class: 'notes' });
+      it.notes.forEach(function (n, idx) {
+        var foot = h('small', {}, [h('span', { text: (n.by || 'בלי שם') + (n.at ? ' · ' + longDate(n.at) : '') })]);
+        if (canWrite && O.del === idx) {
+          foot.appendChild(h('button', { type: 'button', class: 'link danger', text: 'כן, למחוק', onclick: function () {
+            O.del = -1; patchItem(cat, it.id, { notes: it.notes.filter(function (x, j) { return j !== idx; }) });
+          } }));
+          foot.appendChild(h('button', { type: 'button', class: 'link', text: 'ביטול', onclick: function () { O.del = -1; renderMemory(); } }));
+        } else if (canWrite) foot.appendChild(h('button', { type: 'button', class: 'link', text: 'מחיקה', onclick: function () { O.del = idx; renderMemory(); } }));
+        ul.appendChild(h('li', {}, [h('p', { text: n.t }), foot]));
+      });
+      mem.appendChild(ul);
+    } else mem.appendChild(h('p', { class: 'hint', text: 'עוד לא כתבנו כלום. מה היה הכי טוב? מה הזמנו? מה היה מצחיק?' }));
+    if (canWrite && it.notes.length < MAX_NOTES) {
+      var text = h('textarea', { id: 'mem-text', maxlength: '500', placeholder: 'כמה מילים על הביקור…', 'aria-label': 'זיכרון חדש' });
+      text.value = draft;
+      text.addEventListener('input', function () { O.draft = text.value; });
+      var who = h('input', { type: 'text', id: 'mem-by', maxlength: '30', placeholder: 'השם שלך', 'aria-label': 'מי כותב' });
+      who.value = by;
+      var save = h('button', { type: 'button', class: 'primary', text: 'שמירת הזיכרון', onclick: function () {
+        var t = text.value.trim(), name = who.value.trim();
+        if (!t) { text.focus(); return; }
+        try { localStorage.setItem(ME_KEY, name); } catch (e) {}
+        O.draft = ''; text.value = '';
+        patchItem(cat, it.id, { notes: it.notes.concat([{ t: t.slice(0, 500), by: name, at: Date.now() }]) });
+      } });
+      mem.appendChild(h('div', { class: 'write' }, [text, who, save]));
+    }
+    inner.appendChild(mem);
+
+    // photos
+    var ph = h('section', {}, [h('h3', { text: 'תמונות' })]);
+    if (it.photos.length) {
+      var shots = h('div', { class: 'shots' });
+      it.photos.forEach(function (e, i) {
+        shots.appendChild(h('button', { type: 'button', 'aria-label': 'הגדלת תמונה ' + (i + 1) + ' מתוך ' + it.photos.length,
+          onclick: function () { S.light = { cat: cat, id: it.id, i: i }; renderLight(); } },
+          [h('img', { src: photoSrc(e), alt: 'תמונה מ' + it.name, loading: 'lazy' })]));
+      });
+      ph.appendChild(shots);
+    } else ph.appendChild(h('p', { class: 'hint', text: 'עוד אין תמונות מהמקום הזה.' }));
+    if (canWrite) {
+      if (S.uploading[it.id]) ph.appendChild(h('p', { class: 'hint ok', text: 'מעלים ' + S.uploading[it.id] + ' תמונות…' }));
+      else ph.appendChild(h('div', { class: 'actions' }, [h('button', { type: 'button', class: 'ghost', text: it.photos.length ? 'הוספת תמונות נוספות' : 'הוספת תמונות',
+        onclick: function () { S.photoTarget = { cat: cat, id: it.id }; $('photo-input').click(); } })]));
+    }
+    inner.appendChild(ph);
+
+    box.appendChild(inner);
+    box.scrollTop = top;
+    if (typing && $('mem-text')) $('mem-text').focus();
+  }
+
+  /* ---------- journey ---------- */
+  function renderTime() {
+    var list = $('time-list'), sum = $('time-sum'); list.textContent = ''; sum.textContent = '';
+    list.className = 'journey';
+    if (S.tab !== 'time') return;
+    var stops = allItems().filter(function (e) { return e.it.done; })
+      .sort(function (a, b) { return (b.it.doneAt || 0) - (a.it.doneAt || 0); });
+    if (S.mode === 'loading') { list.className = ''; list.appendChild(h('li', { class: 'empty', text: 'טוענים את המסע…' })); return; }
+    if (!stops.length) {
+      list.className = '';
+      list.appendChild(h('li', { class: 'empty' }, [h('b', { text: 'המסע עוד לא התחיל' }),
+        document.createTextNode('סמנו וי על מקום שהייתם בו, והוא יופיע כאן לפי תאריך הביקור.')]));
+      return;
+    }
+    sum.textContent = stops.length === 1 ? 'ביקור אחד עד עכשיו. לחיצה עליו פותחת את כרטיס הזיכרון.'
+      : stops.length + ' ביקורים, מהאחרון לראשון. לחיצה על ביקור פותחת את כרטיס הזיכרון שלו.';
+    var month = null;
+    stops.forEach(function (e) {
+      var it = e.it, m = 'בלי תאריך';
+      if (it.doneAt) { try { m = new Date(it.doneAt).toLocaleDateString('he-IL', { month: 'long', year: 'numeric' }); } catch (x) {} }
+      if (m !== month) { month = m; list.appendChild(h('li', { class: 'month', text: m })); }
+      var text = h('div', { class: 'body' }, [
+        it.doneAt ? h('span', { class: 'when', text: longDate(it.doneAt) }) : null,
+        h('span', { class: 'name', text: it.name })
+      ]);
+      var meta = h('div', { class: 'meta' }, [
+        h('span', { class: 'tag', text: e.cat === 'food' ? 'מסעדה' : 'טיול' }),
+        it.area ? h('span', { class: 'tag', text: it.area }) : null,
+        it.rating ? h('span', { class: 'rate', 'aria-label': it.rating + ' כוכבים', text: '★'.repeat(it.rating) }) : null
+      ]);
+      text.appendChild(meta);
+      if (it.notes.length) text.appendChild(h('p', { class: 'said', text: '"' + it.notes[0].t + '"' + (it.notes[0].by ? ' · ' + it.notes[0].by : '') }));
+      else if (it.memo) text.appendChild(h('p', { class: 'said', text: it.memo }));
+      list.appendChild(h('li', { class: 'stop ' + e.cat }, [
+        h('button', { type: 'button', onclick: function () { openMemory(e.cat, it.id); } }, [
+          text, it.img ? h('img', { src: it.img, alt: '', loading: 'lazy' }) : null
+        ])
+      ]));
+    });
+  }
+
+  /* ---------- summary ---------- */
+  function renderStats() {
+    var all = allItems(), done = all.filter(function (e) { return e.it.done; });
+    var photos = 0; all.forEach(function (e) { photos += e.it.photos.length; });
+    var box = $('stats'); box.textContent = '';
+    [[done.length, 'מקומות שהיינו'], [M.loaded ? seenCountries().length : '–', 'מדינות'], [photos, 'תמונות'], [all.length - done.length, 'עוד מחכים לנו']].forEach(function (r) {
+      box.appendChild(h('div', {}, [h('dt', { text: r[1] }), h('dd', { text: String(r[0]) })]));
+    });
+  }
+
+  /* ---------- render ---------- */
+  function renderForm(cat) {
+    var t = TXT[cat];
+    $('l-name').textContent = t.name; $('f-name').placeholder = t.ph;
+    $('l-kind').textContent = t.kind; $('f-kind').placeholder = t.kph; $('f-kind').setAttribute('list', 'kinds-' + cat);
+    $('f-memo').placeholder = t.memo;
+    if (cat === 'trip') $('f-name').setAttribute('list', 'names-trip'); else $('f-name').removeAttribute('list');
+    var hint = $('f-loc-hint');
+    if (S.formLoc) {
+      hint.className = 'hint full ok';
+      hint.textContent = 'נעץ נבחר במפה (' + S.formLoc.lat.toFixed(3) + ', ' + S.formLoc.lng.toFixed(3) + '). הוא יישמר עם ההוספה.';
+      $('f-pick').textContent = 'שינוי הנעץ';
+    } else {
+      hint.className = 'hint full';
+      hint.textContent = 'אפשר להדביק קישור מגוגל מפות, או לנעוץ נקודה במפה. אפשר גם להוסיף מיקום אחר כך.';
+      $('f-pick').textContent = 'סימון במפה';
+    }
+  }
+  function render() {
+    var isMap = S.tab === 'map', isTime = S.tab === 'time', cat = isMap || isTime ? null : S.tab;
+    var pool = cat ? S.items[cat] : S.items.food.concat(S.items.trip);
+    var total = pool.length, done = pool.filter(function (i) { return i.done; }).length;
+    $('count').textContent = done + '/' + total;
+    $('bar').style.width = total ? (done / total * 100) + '%' : '0';
+    [].forEach.call($('nav').children, function (b) { b.setAttribute('aria-pressed', String(b.dataset.t === S.tab)); });
+    $('list-view').hidden = !cat; $('map-view').hidden = !isMap; $('time-view').hidden = !isTime;
+    renderMap(); renderTime(); renderStats(); renderMemory(); renderLight();
+    if (!cat) return;
+
+    renderForm(cat);
+    [].forEach.call($('tabs').children, function (b) { b.setAttribute('aria-pressed', String(b.dataset.f === S.filter)); });
+    var areas = {};
+    pool.forEach(function (i) { if (i.area) areas[i.area] = 1; });
+    var names = Object.keys(areas).sort(function (a, b) { return a.localeCompare(b, 'he'); });
+    if (S.area && !areas[S.area]) S.area = null;
+    var box = $('areas'); box.textContent = '';
+    if (names.length > 1) [null].concat(names).forEach(function (a) {
+      box.appendChild(h('button', { type: 'button', class: 'chip', text: a || 'כל האזורים', 'aria-pressed': String(S.area === a),
+        onclick: function () { S.area = a; render(); } }));
+    });
+
+    var list = $('list'); list.textContent = '';
+    $('f-submit').disabled = S.mode === 'readonly' || S.mode === 'loading';
+    if (S.mode === 'loading') { list.appendChild(h('li', { class: 'empty', text: 'טוענים את הרשימה…' })); return; }
+    var rows = visible(cat);
+    if (!rows.length) {
+      var t, s;
+      if (!total) { t = 'הרשימה עוד ריקה'; s = TXT[cat].empty; }
+      else if (S.filter === 'todo' && done === total && !S.area) { t = 'סיימתם את כל הרשימה!'; s = 'הגיע הזמן להוסיף מקומות חדשים.'; }
+      else if (S.filter === 'done') { t = 'עוד לא סימנתם אף מקום'; s = 'אחרי שתבקרו במקום, לחצו על הריבוע שלידו.'; }
+      else { t = 'אין כאן מקומות'; s = 'נסו סינון אחר.'; }
+      list.appendChild(h('li', { class: 'empty' }, [h('b', { text: t }), document.createTextNode(s)]));
+      return;
+    }
+    rows.forEach(function (it) { list.appendChild(ticket(it, cat, false)); });
+  }
+
+  /* ---------- navigation ---------- */
+  var HASH = { food: 'food', trip: 'trips', map: 'map', time: 'journey' };
+  function go(tab) {
+    if (tab !== 'map') { S.picking = null; }
+    if (tab !== S.tab) { S.area = null; S.confirmDel = null; $('pick').hidden = true; }
+    S.tab = tab;
+    try { if (location.hash !== '#' + HASH[tab]) history.replaceState(null, '', '#' + HASH[tab]); } catch (e) {}
+    render();
+  }
+  function fromHash() {
+    var hsh = location.hash.replace('#', '');
+    var tab = hsh === 'trips' ? 'trip' : hsh === 'map' ? 'map' : hsh === 'journey' ? 'time' : hsh === 'food' ? 'food' : null;
+    if (tab && tab !== S.tab) go(tab);
+  }
+  window.addEventListener('hashchange', fromHash);
+  $('nav').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (b) go(b.dataset.t);
+  });
+
+  /* ---------- form events ---------- */
+  GAZ.forEach(function (g) { $('names-trip').appendChild(h('option', { value: g[0] })); });
+  $('f-pick').addEventListener('click', function () {
+    var cat = S.items[S.tab] ? S.tab : 'trip';
+    startPick({ form: true, cat: cat, name: $('f-name').value.trim() || 'המקום החדש' });
+  });
+  $('add').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var cat = S.tab, name = $('f-name').value.trim();
+    if (!name || !S.items[cat] || S.mode === 'readonly' || S.mode === 'loading') return;
+    var loc = parseLoc($('f-loc').value) || { lat: null, lng: null, link: '' };
+    var unread = !!$('f-loc').value.trim() && loc.lat === null && !S.formLoc;
+    if (S.formLoc) { loc.lat = S.formLoc.lat; loc.lng = S.formLoc.lng; }
+    if (loc.lat === null) {
+      var g = GAZ.filter(function (x) { return x[0] === name; })[0];
+      if (g) { loc.lat = g[1]; loc.lng = g[2]; unread = false; }
+      else if (IL_BY_NAME[normName(name)]) { loc.lat = IL_BY_NAME[normName(name)][0]; loc.lng = IL_BY_NAME[normName(name)][1]; unread = false; }
+    }
+    var data = {
+      name: name, area: $('f-area').value.trim(), kind: $('f-kind').value.trim(), memo: $('f-memo').value.trim(),
+      done: false, doneAt: 0, rating: 0, createdAt: Date.now(), lat: loc.lat, lng: loc.lng, link: loc.link, photos: []
+    };
+    $('add').reset(); S.formLoc = null; $('f-name').focus();
+    if (S.filter === 'done') S.filter = 'todo';
+    note(unread ? 'המקום נוסף, אבל לא הצלחנו לקרוא מיקום מהטקסט שהודבק (קישורים מקוצרים של גוגל לא כוללים מיקום). לחצו על "נעיצה במפה" בכרטיס שלו.' : '');
+    addItem(cat, data); render();
+  });
+  $('tabs').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    S.filter = b.dataset.f; render();
+  });
+  function pick() {
+    if (!S.items[S.tab]) return;
+    var pool = S.items[S.tab].filter(function (i) { return !i.done && (!S.area || i.area === S.area); });
+    var cur = $('pick-name').textContent;
+    if (pool.length > 1) pool = pool.filter(function (i) { return i.name !== cur; });
+    $('pick').hidden = false;
+    $('pick-name').textContent = pool.length ? pool[Math.floor(Math.random() * pool.length)].name : 'אין מקומות להגריל מהם';
+  }
+  $('pick-btn').addEventListener('click', pick);
+  $('pick-again').addEventListener('click', pick);
+  $('pick-close').addEventListener('click', function () { $('pick').hidden = true; });
+
+  /* ---------- start ---------- */
+  // The shared lists live behind a small server on this site; a pass code opens it for the two of us.
+  function api(method, path, data) {
+    return fetch(path, { method: method, credentials: 'same-origin',
+      headers: data ? { 'Content-Type': 'application/json' } : {}, body: data ? JSON.stringify(data) : undefined })
+      .then(function (r) {
+        if (r.status === 401) { gate('login'); throw { code: 'auth' }; }
+        if (r.status === 503) { gate('setup'); throw { code: 'setup' }; }
+        if (r.status === 409) throw { code: 'quota_exceeded' };
+        if (!r.ok) throw { code: 'failed' };
+        return r.json();
+      });
+  }
+  var gateMode = null, lastPull = '', pulling = null, timer = null;
+  function gate(mode, err) {
+    gateMode = mode;
+    $('gate').hidden = !mode;
+    document.documentElement.style.overflow = mode ? 'hidden' : '';
+    if (!mode) return;
+    var setup = mode === 'setup';
+    $('gate-text').textContent = setup ? 'ההקמה של האתר עוד לא הושלמה: חסר קוד כניסה (APP_CODE) או מאגר נתונים מחובר. אחרי ההגדרה ב‑Vercel צריך לפרוס מחדש.'
+      : 'העמוד הזה פרטי. הקלידו את הקוד שלנו כדי להיכנס.';
+    $('gate-field').hidden = setup;
+    $('gate-go').textContent = setup ? 'ניסיון נוסף' : 'כניסה';
+    $('gate-code').required = !setup;
+    $('gate-err').hidden = !err; $('gate-err').textContent = err || '';
+    if (!setup) $('gate-code').focus();
+  }
+  $('gate-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (gateMode === 'setup') { pull(); return; }
+    var code = $('gate-code').value.trim();
+    if (!code) return;
+    $('gate-go').disabled = true;
+    fetch('/api/login', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: code }) })
+      .then(function (r) {
+        $('gate-go').disabled = false;
+        if (r.ok) { $('gate-code').value = ''; gate(null); pull(); }
+        else if (r.status === 503) gate('setup');
+        else gate('login', r.status === 429 ? 'יותר מדי ניסיונות. נסו שוב בעוד כמה דקות.' : r.status === 401 ? 'הקוד לא נכון.' : 'הכניסה לא הצליחה. נסו שוב.');
+      }, function () { $('gate-go').disabled = false; gate('login', 'אין חיבור. בדקו את הרשת ונסו שוב.'); });
+  });
+  // Fetches both lists; redraws only when something changed, so a list is not rebuilt under the finger every few seconds.
+  function pull() {
+    if (pulling) return pulling;
+    pulling = api('GET', '/api/items').then(function (lists) {
+      pulling = null;
+      if (gateMode) gate(null);
+      var raw = JSON.stringify(lists);
+      if (raw === lastPull && S.mode === 'shared') return;
+      lastPull = raw;
+      ['food', 'trip'].forEach(function (cat) {
+        S.items[cat] = (Array.isArray(lists[cat]) ? lists[cat] : []).map(function (d) { return clean(d || {}, String(d && d.id)); });
+      });
+      if (S.mode === 'loading') { S.mode = 'shared'; note(''); }
+      render();
+    }, function (e) {
+      pulling = null;
+      if (e && (e.code === 'auth' || e.code === 'setup')) return;
+      if (S.mode === 'loading') note('לא מצליחים להגיע לרשימות כרגע. ממשיכים לנסות…');
+    });
+    return pulling;
+  }
+  function after(p) { return p.then(function (v) { return pull().then(function () { return v; }); }); }
+  function col(cat) {
+    return { doc: function (id) {
+      return {
+        set: function (data) { return after(api('POST', '/api/items', { cat: cat, data: data })); },
+        update: function (patch) { return after(api('POST', '/api/items', { cat: cat, id: id, data: patch })); },
+        delete: function () { return after(api('DELETE', '/api/items?cat=' + cat + '&id=' + encodeURIComponent(id))); }
+      };
+    } };
+  }
+  cols = { food: col('food'), trip: col('trip') };
+  assets = {
+    upload: function (blob) {
+      return new Promise(function (ok, bad) {
+        var fr = new FileReader();
+        fr.onload = function () { ok(String(fr.result).split(',')[1] || ''); };
+        fr.onerror = bad; fr.readAsDataURL(blob);
+      }).then(function (b64) { return api('POST', '/api/photo', { data: b64 }); });
+    },
+    delete: function (id) { return api('DELETE', '/api/photo?id=' + encodeURIComponent(id)); }
+  };
+  fromHash(); render(); loadWorld(); loadLabels();
+  pull();
+  timer = setInterval(function () { if (!document.hidden && !gateMode) pull(); }, 15000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && !gateMode) pull(); });
+})();
+</script>
 </body>
 </html>
