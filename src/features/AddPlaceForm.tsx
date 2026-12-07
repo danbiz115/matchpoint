@@ -26,7 +26,7 @@ export function AddPlaceForm(props: { presetLoc?: LatLng | null; defaultCategory
       await store.addPlace({ name, category, area, note, lat: loc?.lat, lng: loc?.lng, mapsUrl: link });
       setName(''); setArea(''); setNote(''); setLoc(null); setLink(''); setShowMap(false);
       props.onAdded?.();
-    } finally { setBusy(false); }
+    } catch { /* the app shows that the change was not saved; keep the form filled */ } finally { setBusy(false); }
   }
 
   return (

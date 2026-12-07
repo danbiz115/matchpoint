@@ -4,7 +4,7 @@ import { ListView } from './features/ListView';
 import { MapView } from './features/MapView';
 import { PlaceView } from './features/PlaceView';
 
-export function App({ store }: { store: Store }) {
+export function App({ store, top, foot, demo }: { store: Store; top?: React.ReactNode; foot?: React.ReactNode; demo?: boolean }) {
   const snap = useSnapshot(store);
   const route = useRoute();
   const total = snap.places.length, done = snap.places.filter((p) => p.done).length;
@@ -24,10 +24,14 @@ export function App({ store }: { store: Store }) {
           <a href="#/" aria-current={route.view !== 'map' ? 'page' : undefined}>הרשימה</a>
           <a href="#/map" aria-current={route.view === 'map' ? 'page' : undefined}>המפה</a>
         </nav>
-        <p className="note">גרסת הדגמה: הכול נשמר רק במכשיר הזה. חשבונות וצימוד בין בני הזוג יתווספו בשלב הבא.</p>
+        {demo && <p className="note">גרסת הדגמה: הכול נשמר רק במכשיר הזה, בלי חשבון ובלי סנכרון בין בני הזוג.</p>}
+        {snap.problem === 'load' && <p className="note" role="alert">לא מצליחים לטעון את הנתונים המשותפים. בדקו את החיבור ורעננו את העמוד.</p>}
+        {snap.problem === 'save' && <p className="note" role="alert">השינוי האחרון לא נשמר. בדקו את החיבור ונסו שוב.</p>}
+        {top}
         {route.view === 'list' && <ListView snap={snap} />}
         {route.view === 'map' && <MapView snap={snap} />}
         {route.view === 'place' && <PlaceView snap={snap} id={route.id} />}
+        {foot}
       </div>
     </StoreCtx.Provider>
   );

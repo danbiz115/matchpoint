@@ -4,7 +4,10 @@ import 'leaflet/dist/leaflet.css';
 import './app.css';
 import { App } from './App';
 import { LocalStore } from './data/localStore';
+import { supabase } from './data/supabase';
+import { AuthGate } from './features/AuthGate';
 
-// Until sign-in and pairing exist, the on-device store backs the whole app.
-const store = new LocalStore();
-createRoot(document.getElementById('root')!).render(<StrictMode><App store={store} /></StrictMode>);
+// With a backend configured the app is the paired, shared one; without it, an on-device demo.
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>{supabase ? <AuthGate sb={supabase} /> : <App store={new LocalStore()} demo />}</StrictMode>,
+);

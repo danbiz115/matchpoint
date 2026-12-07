@@ -37,6 +37,8 @@ export interface Snapshot {
   ready: boolean;
   places: Place[];
   photos: Photo[];
+  /** Set when the shared data could not be loaded or a change could not be saved. */
+  problem?: 'load' | 'save' | null;
 }
 
 export type NewPlace = Pick<Place, 'category' | 'name'> & Partial<Pick<Place, 'area' | 'note' | 'lat' | 'lng' | 'mapsUrl'>>;
@@ -50,6 +52,7 @@ export interface Store {
   deletePlace(id: string): Promise<void>;
   addPhoto(placeId: string, image: Blob): Promise<void>;
   deletePhoto(id: string): Promise<void>;
+  dispose?(): void;
 }
 
 export const newId = () =>
